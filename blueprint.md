@@ -4,9 +4,9 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | Blueprint V1.0（草案） |
+| 文档版本 | Blueprint V1.1（草案） |
 | 编制日期 | 2026-12-30 |
-| 本版摘要 | 初稿。依据四项已确认决策编制：单主体自用（多租户留扩展）、账务不自建而对接金蝶、覆盖消费税与进出口退税（免抵退 / 免退 / 进口）、不做自动开票与自动申报 |
+| 本版摘要 | V1.0 初稿：依据四项已确认决策编制——单主体自用（多租户留扩展）、账务不自建而对接金蝶、覆盖消费税与进出口退税（免抵退 / 免退 / 进口）、不做自动开票与自动申报。V1.1 变更：补充政策变更处理——政策版本绑定规则集版本、新增政策变更单、草稿版本试算模式、追溯性变更的受影响期间检测 |
 | 前序文档 | 无（需求梳理已并入本文） |
 | 文档状态 | 草案 |
 
@@ -32,15 +32,16 @@
 
 拆为三层：**采集层**（适配器，只负责把外部数据原样搬进来）→ **台账层**（按税务口径归集，可重算）→ **计税 / 申报层**（确定性计算与表单生成）。
 
-**张力二：政策多变 vs. 系统稳定。** 税率、退税率、消费税税目、申报表表样、优惠条件逐年调整。
+**张力二：政策多变 vs. 系统稳定。** 税率、退税率、消费税税目、申报表表样、优惠条件逐年调整，计算方法本身也会变（如留抵退税、加计抵减）。
 
 | 维度 | 把规则写进代码 | 本蓝图 |
 |---|---|---|
 | 税率变化 | 改代码、发版 | 维护税率表新版本并指定生效期 |
 | 新申报表表样 | 改代码 | 导入新模板版本 |
+| 计算公式变化 | 改代码后，历史期间被新公式重算 | 算法按规则集版本发布；政策版本同时绑定规则表、规则集与模板版本，历史期间沿用当时算法 |
 | 历史期间复现 | 无法回到当时口径 | 计算结果绑定政策版本，历史期间原样复现 |
 
-拆为：**引擎**（计算框架，稳定）+ **政策版本**（规则数据，带生效期，可回溯）。
+拆为：**引擎**（计算框架）+ **规则集**（各税种算法，按版本发布）+ **政策版本**（规则数据，带生效期，可回溯；同时锁定所用的规则集与模板版本）。
 
 **边界：金蝶负责「账务真相」，本系统负责「税务真相」。** 收入、成本、凭证、存货以金蝶为准，本系统只读拉取；发票、报关、计税、申报以本系统为准。两边差异进入勾稽表，不互相覆盖。
 
@@ -48,7 +49,7 @@
 
 1. **单证先行、全程可追溯**：任何申报数字可逐级下钻到台账条目 → 单证行 → 原始文件。
 2. **原始不可变、派生可重算**：导入的原始数据与原件永不修改；台账与计税结果是由「单证 + 政策版本」推导的派生物，可随时重建；期间申报锁定后派生物冻结。
-3. **政策即数据**：税率、退税率、税目、申报表模板、风险阈值均为带生效期的版本化配置，代码中不出现具体税率。
+3. **政策即数据**：税率、退税率、税目、申报表模板、风险阈值均为带生效期的版本化配置，代码中不出现具体税率；算法变更以规则集版本发布并由政策版本锁定，历史期间不受影响。
 4. **账务单向只读**：本系统不向金蝶写入任何数据；需入账的税金以「凭证数据导出文件」交付，由人工导入金蝶。
 5. **止于人工申报**：最后一公里是「生成 + 校验 + 导出 + 登记结果」。不做自动开票、不做自动申报、不模拟登录税局。
 6. **单体优先、契约分明**：一个部署单元；模块间以类型化接口交互，重任务走库内队列；所有业务表预留 `tenant_id`。
@@ -62,7 +63,9 @@
 flowchart LR
   TE["纳税主体 TaxEntity"] --> TR["税种认定 TaxRegistration"]
   TR --> PV["政策版本 PolicyVersion"]
+  PC["政策变更单 PolicyChange"] --> PV
   PV --> RT["税率与退税率表 RateTable"]
+  PV --> RS["规则集版本 RuleSet"]
   CM["商品档案 Commodity"] --> MAP["多维税收映射 TaxMapping"]
   MAP --> RT
   RF["原始文件 RawFile"] --> DOC["单证 Document"]
@@ -86,7 +89,7 @@ flowchart LR
 
 | 模块 | 负责什么 | 关键对象 |
 |---|---|---|
-| 基础档案 | 主体、税种认定、税率 / 退税率 / 税目表、政策版本、征期日历、往来单位、商品多维税收映射 | TaxEntity、TaxRegistration、RateTable、PolicyVersion、TaxMapping |
+| 基础档案 | 主体、税种认定、税率 / 退税率 / 税目表、规则集与政策版本、政策变更单、征期日历、往来单位、商品多维税收映射 | TaxEntity、TaxRegistration、RateTable、RuleSet、PolicyVersion、PolicyChange、TaxMapping |
 | 单证中心 | 发票、报关单、海关缴款书、退税备案单证的导入、校验、查重、关联、归档 | RawFile、Document、Invoice、CustomsDeclaration、CustomsPayment、DocumentLink |
 | 台账 | 按税种归集计税基础，判定归属期与抵扣属性 | LedgerEntry |
 | 计税引擎 | 基于政策版本对台账做确定性计算 | ComputationRun、TaxComputation |
@@ -180,11 +183,13 @@ flowchart TB
 | Counterparty | 往来单位：名称、信用代码、开票信息、客户 / 供应商 / 受托加工方 / 货代 / 外贸代理 | 启用 / 停用 |
 | Commodity | 商品档案：金蝶物料编码、名称、规格、计量单位 | 启用 / 停用 |
 | TaxMapping | 商品的多维税收映射（见 4.2） | 草稿 → 生效 → 停用，带有效期 |
-| RateTable / RateItem | 增值税税率、出口退税率、消费税税目税率、附加税费率、印花税税目税率；每项带生效期与失效期 | 版本化：草稿 → 发布（不可变）→ 停用 |
+| RateTable / RateItem | 增值税税率、出口退税率、消费税税目税率、附加税费率、印花税税目税率；每项带生效期、失效期与来源文号 | 版本化：草稿 → 发布（不可变）→ 停用 |
 | CalendarPeriod | 征期日历：按税务机关、税种给出每期申报起止日（节假日顺延由维护者录入或导入） | 按年维护 |
-| PolicyVersion | 政策版本：某税种在某生效区间内引用的各规则表版本的快照 | 草稿 → 发布（不可变）→ 停用 |
+| RuleSet | 规则集：某税种的计算算法（公式与流程）的一个版本；算法变化时发布新版本，旧版本只读 | 版本化：草稿 → 发布（不可变）→ 停用 |
+| PolicyVersion | 政策版本：某税种在某生效区间内引用的各规则表版本、规则集版本、申报模板版本的快照；记录来源变更单 | 草稿 → 发布（不可变）→ 停用 |
+| PolicyChange | 政策变更单：文号、发布日期、生效日期、是否追溯、变更类型、影响税种、评估结论、关联的政策版本 | 待评估 → 评估中 → 待实施 → 已发布 → 关闭 |
 
-**通用约束**：被引用过的记录不可删除，只能停用；同一税种、同一生效区间只允许一个已发布的政策版本。
+**通用约束**：被引用过的记录不可删除，只能停用；同一税种、同一生效区间只允许一个已发布的政策版本；规则集一经发布不可修改，算法变更只能发布新版本，由政策版本指定使用哪一版。
 
 ### 4.2 商品多维税收映射（本系统的映射骨架）
 
@@ -222,6 +227,38 @@ flowchart TB
 - `TaxRegistration` 决定该主体要算哪些税、走哪张申报表模板、征期取哪条日历。
 - `PolicyVersion.resolve(taxType, date)` 返回该日期有效的全部规则项；任何计算都显式携带 `policyVersionId`。
 - 扩展点：新增税种 = 新增一种 `TaxRegistration.type` + 对应规则集与申报模板，不改核心模型。
+
+### 4.4 政策变更处理
+
+政策变化按「要不要动算法」分四类，处理路径不同：
+
+| 类型 | 典型例子 | 处理方式 | 需要发版？ |
+|---|---|---|---|
+| 参数类 | 增值税率、退税率、消费税单位税额、附加税费优惠系数 | 新增规则项（带生效期与文号）→ 发布新政策版本 | 否 |
+| 规则类 | 消费税允许扣除目录增删、出口退税申报期限、进项归属期规则 | 修改目录 / 期限配置 → 发布新政策版本 | 否 |
+| 算法类 | 留抵退税、加计抵减、消费税新增征收环节 | 发布新规则集版本 → 新政策版本绑定该规则集 | 是 |
+| 结构类 | 新申报表表样、新税目、新税种、新单证类型 | 导入新模板；需要新数据维度或新税种时开发新规则集与模板 | 视情况 |
+
+**政策变更单 `PolicyChange`**：每次变化先登记再实施——文号、发布日期、生效日期、是否追溯（生效日早于发布日）、变更类型、影响税种、评估结论、关联的政策版本。税率项、规则集、政策版本都记录来源变更单，回答「为什么是这个数」。
+
+**流程**
+
+```text
+登记变更单 → 试算评估（草稿版本 + DRY_RUN）→ 实施（维护数据 / 开发发版）→ 发布政策版本
+                                                                    │
+                                                    ┌───────────────┴───────────────┐
+                                                    │                               │
+                                      没有已锁定期间受影响                生效日落在已锁定期间之内
+                                                    │                               │
+                                                 结束                  受影响期间检测 → 逐期选择：
+                                                                                   生成更正版 / 不处理并记录原因
+```
+
+1. **登记**：财务看到公告后登记变更单。
+2. **试算评估**：以草稿态政策版本对指定期间执行 `DRY_RUN` 计算，与该期间的正式结果逐项对比税额差异；沙盘结果带标记，不进入正式版本序列，不能生成申报表。
+3. **实施**：参数 / 规则类维护数据；算法 / 结构类开发并发布新规则集。
+4. **发布**：新版本自生效日起被 `resolve` 命中；已锁定期间仍指向其申报时所用的版本。
+5. **追溯处理**：发布时若生效日不晚于该税种最近一个已锁定期间的截止日，系统列出「按旧版本申报、且期间与新版本生效区间重叠」的已锁定期间，逐期选择生成更正版（沿用 §9.2 更正流程）或记录不处理原因。
 
 ---
 
@@ -294,12 +331,13 @@ interface DocumentImporter {
 ### 7.1 执行语义
 
 ```text
-ComputationRun(entity, period, taxType, policyVersionId, inputSnapshotId)
+ComputationRun(entity, period, taxType, policyVersionId, inputSnapshotId, mode = OFFICIAL | DRY_RUN)
    ──► TaxComputation(version n, items[], inputHash)
 ```
 
-- **确定性**：`inputHash = hash(台账条目版本集合, 财务快照 id, 政策版本 id)`。输入相同则结果逐字节相同；重跑生成新版本并保留旧版本供对比。
-- **互斥**：同一（主体，期间，税种）同一时刻只允许一个运行，由数据库唯一约束保证。
+- **确定性**：`inputHash = hash(台账条目版本集合, 财务快照 id, 政策版本 id)`，其中政策版本已锁定规则表、规则集与模板版本。输入相同则结果逐字节相同；重跑生成新版本并保留旧版本供对比。
+- **互斥**：同一（主体，期间，税种，模式）同一时刻只允许一个运行，由数据库唯一约束保证。
+- **试算**：`DRY_RUN` 允许引用草稿态政策版本，结果带沙盘标记、不进入正式版本序列、不能生成申报表；`OFFICIAL` 只接受已发布版本。
 - **可解释**：每个计算项 `item` 携带公式文本、代入的取值、引用的台账聚合 id；可下钻到条目。
 
 ### 7.2 税种公式（框架，具体比例全部取自政策版本）
@@ -335,7 +373,7 @@ ComputationRun(entity, period, taxType, policyVersionId, inputSnapshotId)
 
 ### 7.4 失败与边界
 
-- 缺少政策版本（期间无已发布版本）→ 运行拒绝，提示补版本，不使用默认值。
+- 正式运行缺少已发布政策版本 → 拒绝，提示补版本，不使用默认值（试算模式可引用草稿版本）。
 - 台账存在未处理异常单证 → 允许计算但结果标记「含未决项」，申报表锁定前必须清零或逐项说明。
 - 进项转出在申报后发生 → 生成「下期调整」台账条目，不回写已锁定期。
 
@@ -395,6 +433,8 @@ V1 覆盖模板：增值税及附加税费申报表（一般纳税人适用）�
   │        └─ 校验失败：回到草稿并列出问题          └─ 需更正时派生「更正版」（原版冻结，两版逐行对比）
   └─ 重算：以最新计税结果重新生成（草稿态可覆盖，复核后不可）
 ```
+
+- 更正版记录更正原因（人工发起 / 政策追溯），政策追溯时关联变更单；原版及其绑定的政策版本冻结不动。
 
 ### 9.3 校验
 
@@ -469,7 +509,7 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 - **审计**：登录、全部写操作、导出操作记录操作者、时间、前后值摘要。
 - **文件存储**：原件按哈希寻址，写入后不可覆盖；导出文件按「对象 + 版本」存放。
 - **通知**：站内通知为主；邮件或企业微信 webhook 为扩展通道。
-- **任务队列**：库内表实现，单执行器；任务类型：导入解析、财务同步、台账重建、计税、申报表生成、导出、指标计算、提醒。
+- **任务队列**：库内表实现，单执行器；任务类型：导入解析、财务同步、台账重建、计税、试算对比、申报表生成、导出、指标计算、受影响期间扫描、提醒。
 
 ---
 
@@ -483,9 +523,11 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 | counterparty | entity_id、名称、信用代码、开票信息、角色、状态 |
 | commodity | entity_id、金蝶物料编码、名称、规格、单位、状态 |
 | tax_mapping | commodity_id、有效期起止、税收分类编码、增值税税率、消费税税目与计税方式、HS 编码、默认退税率、默认出口身份、视同自产标志 |
-| rate_item | 表类型、编码、名称、税率 / 单位税额、生效起止、版本号 |
+| rate_item | 表类型、编码、名称、税率 / 单位税额、生效起止、版本号、来源文号、policy_change_id |
 | calendar_period | 税务机关、税种、所属期起止、申报起止日 |
-| policy_version | 税种、生效起止、引用的各规则表版本、申报模板版本、状态 |
+| rule_set | 税种、规则集编码、版本号、变更说明、来源 policy_change_id、状态 |
+| policy_version | 税种、生效起止、引用的各规则表版本、规则集版本、申报模板版本、来源 policy_change_id、状态 |
+| policy_change | 文号、发布日期、生效日期、追溯标志、变更类型、影响税种、状态、评估结论(JSON)、关联 policy_version_id、受影响期间与处理决定(JSON) |
 | raw_file | 哈希、存储 URI、原始文件名、来源、导入者、大小、MIME |
 | import_batch | raw_file_id、适配器 kind、状态、成功数、跳过数、异常数、错误摘要 |
 | document | 类型、编号、日期、方向、往来单位、金额、税额、状态、业务态、entity_id |
@@ -494,13 +536,13 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 | customs_declaration / declaration_line | document_id、报关单号、出口 / 进口日期、贸易方式、成交方式、币种、汇率、出口业务身份；行：HS、数量、金额 |
 | document_link | 源 document_id、目标 document_id、关系类型（红冲 / 报关进货匹配 / 退税备案 / 收汇） |
 | ledger_entry | period、tax_type、ledger_type、category、source_document_line_id、金额、税额、抵扣属性、转出原因、policy_version_id、locked |
-| computation_run | entity_id、period、tax_type、policy_version_id、finance_snapshot_id、状态、耗时 |
+| computation_run | entity_id、period、tax_type、policy_version_id、finance_snapshot_id、mode（OFFICIAL / DRY_RUN）、状态、耗时 |
 | computation_result | run_id、version、items(JSON)、input_hash、is_current、含未决项标志 |
 | export_refund_case | 报关单关联、出口业务身份、出口日期、币种、汇率、状态、截止申报日、收汇状态 |
 | refund_line | case_id、来源（进货发票行 / 报关行 / 生产数据）、金额、征税率、退税率、退税额、征退差、核对结果 |
 | refund_filing | case_id 集合、申报日期、受理状态、退库金额、退库日期、回执 |
 | return_template / return_template_line | 表单编码、税种、适用条件、有效期间；行：line_code、名称、取数规则、勾稽表达式 |
-| tax_return / tax_return_line | period、tax_type、template_version、computation_result_id、状态、更正版来源；行：line_code、取值、来源引用(JSON)、人工填报标志与说明 |
+| tax_return / tax_return_line | period、tax_type、template_version、computation_result_id、状态、更正版来源、更正原因、policy_change_id；行：line_code、取值、来源引用(JSON)、人工填报标志与说明 |
 | filing / payment | return_id、申报日期、受理状态、回执号、附件；缴款日期、金额、方式、回单 |
 | finance_adapter_config | channel、capabilities、连接参数（加密）、状态 |
 | account_mapping | 金蝶科目与辅助核算、税务角色、生效起止、版本 |
@@ -529,10 +571,10 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 
 | 模块 | 接口 |
 |---|---|
-| 基础档案 | `/entities`、`/registrations`、`/counterparts`、`/commodities`、`/commodities/{id}/mappings`、`/rates`、`/calendars`、`/policies`（`POST /policies/{id}/publish`） |
+| 基础档案 | `/entities`、`/registrations`、`/counterparts`、`/commodities`、`/commodities/{id}/mappings`、`/rates`、`/calendars`、`/rule-sets`、`/policies`（`POST /policies/{id}/publish`）、`/policy-changes`（`POST /policy-changes/{id}/assess` 试算对比、`POST /policy-changes/{id}/impact` 受影响期间） |
 | 单证中心 | `POST /imports`（上传）、`GET /imports/{id}`、`GET /documents`、`GET /documents/{id}`、`PATCH /documents/{id}`（仅派生字段）、`POST /documents/{id}/links`、`GET /anomalies`、`POST /anomalies/{id}/resolve`、`POST /invoices/{id}/verify`（登记验真） |
 | 台账 | `GET /ledgers?type&period`、`POST /ledgers/rebuild`、`GET /ledgers/periods/{id}/adjustments` |
-| 计税引擎 | `POST /computations`（运行）、`GET /computations?period&taxType`、`GET /computations/{id}`、`GET /computations/{id}/compare/{other}`、`GET /computations/{id}/drill/{itemCode}` |
+| 计税引擎 | `POST /computations`（运行，`mode=OFFICIAL` 或 `DRY_RUN`）、`GET /computations?period&taxType&mode`、`GET /computations/{id}`、`GET /computations/{id}/compare/{other}`、`GET /computations/{id}/drill/{itemCode}` |
 | 出口退税 | `/refund-cases`、`POST /refund-cases/{id}/transition`、`POST /refund-cases/{id}/match`、`POST /refund-cases/{id}/calculate`、`POST /refund-cases/export`、`/refund-filings` |
 | 申报中心 | `/return-templates`、`POST /returns/generate`、`POST /returns/{id}/validate`、`POST /returns/{id}/review`、`POST /returns/{id}/lock`、`POST /returns/{id}/amend`、`POST /returns/{id}/export?form`、`/filings`、`/payments`、`/reminders` |
 | 财务对接 | `/finance/adapters`、`POST /finance/adapters/{id}/test`、`/finance/mappings`、`POST /finance/sync`、`GET /finance/syncs/{id}`、`GET /finance/balances?period`、`POST /reconciliation/run`、`/reconciliation/items` |
@@ -546,7 +588,7 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 
 ### 15.1 并发控制
 
-- **互斥**：同一（主体，期间，税种）的计税运行、台账重建、申报表生成通过数据库唯一约束串行化。
+- **互斥**：同一（主体，期间，税种，模式）的计税运行，以及同一（主体，期间）的台账重建、申报表生成，通过数据库唯一约束串行化；试算与正式运行互不阻塞。
 - **队列上限**：库内队列每类任务最多排队 20 个，超出则拒绝并提示；单执行器按优先级取任务（交互导入 > 导出 > 夜间同步与指标）。
 - **批量**：导入文件上限 50 MB，解析按 1,000 行分块落库；财务同步按数据集分页。
 - **节流**：同一 `RawFile` 哈希在 24 小时内重复提交直接返回原批次；通知按去重键合并。
@@ -609,6 +651,7 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 | 凭证回写金蝶 | 后置；先以凭证数据导出文件交付 | 后置 | 只读边界先立住 |
 | 完整多租户（租户管理、计费、隔离运维） | 仅预留 `tenant_id` 与过滤 | 简化 | 单主体自用，多租户无明确时间表 |
 | 税率、退税率写在代码 | 政策版本数据化 | 替换 | 政策逐年变，且历史期间需可复现 |
+| 政策变化一律靠改代码发版 | 参数与规则数据化；算法变化以规则集版本发布并由政策版本锁定；追溯性变更走受影响期间检测与更正 | 调整 | 算法变化无法避免发版，但可以避免污染历史；追溯是税局常态，必须有流程 |
 | 为每个税种建独立申报实体 | 统一 `TaxReturn` + 模板 | 简化 | 表样变化通过导入模板解决 |
 | 微服务、消息队列、缓存 | 单体 + 库内队列 | 简化 | 单主体、≤ 10 用户，复杂度不匹配 |
 | 实时同步金蝶 | 按期间 / 按日批量快照 | 简化 | 税务口径按期间，实时无收益 |
@@ -622,10 +665,10 @@ V1 指标：税负率偏离（与配置的行业参考值比较）、进销项�
 
 | 阶段 | 内容 | 验收标准（端到端可观察） |
 |---|---|---|
-| **M1 发票 → 增值税 → 申报导出** | 基础档案（主体、认定、税率、征期、政策版本）；税务数字账户导出文件导入、查重、验真登记；销项 / 进项台账；增值税计算；增值税申报表生成、校验、复核、锁定、导出；金蝶 EXCEL 通道 + 科目映射 + 销项 / 进项勾稽；用户、角色、审计 | 导入某完整月份的发票导出文件与金蝶科目余额表后，系统在 10 分钟内产出增值税申报表主表及附表；任一行次可下钻到发票；销项税额、进项税额与金蝶的差异逐条列出且每条可填写说明；存在未说明差异时无法锁定 |
+| **M1 发票 → 增值税 → 申报导出** | 基础档案（主体、认定、税率、征期；政策版本绑定规则表、规则集与模板版本）；税务数字账户导出文件导入、查重、验真登记；销项 / 进项台账；增值税计算；增值税申报表生成、校验、复核、锁定、导出；金蝶 EXCEL 通道 + 科目映射 + 销项 / 进项勾稽；用户、角色、审计 | 导入某完整月份的发票导出文件与金蝶科目余额表后，系统在 10 分钟内产出增值税申报表主表及附表；任一行次可下钻到发票；销项税额、进项税额与金蝶的差异逐条列出且每条可填写说明；存在未说明差异时无法锁定 |
 | **M2 进口与消费税** | 商品多维税收映射；海关缴款书录入 / 导入与勾选登记；进口台账；消费税台账（从价 / 从量 / 复合、视同销售、委托加工收回、允许扣除）；消费税申报表及附表；附加税费计算 | 录入某月全部缴款书与销售发票后，消费税申报表自动生成；「允许扣除税额」明细与外购 / 进口应税消费品的发票、缴款书逐笔对应；一笔非销售出库（样品）被标记为视同销售并进入申报表；消费税计提与金蝶差异逐条列出 |
 | **M3 出口退税** | 报关单导入；退税案、备案单证关联；进货专票与报关单匹配；免抵退与免退计算；换汇成本核对；申报数据包导出；截止日与收汇预警 | 一票生产企业出口从报关单 → 出口发票 → 免抵退计算 → 申报数据包全程可下钻，免抵退税额与不得免征和抵扣税额与手算一致；一票外贸出口由进货专票与报关单匹配得到应退税额与征退差，征退差凭证数据可导出；两种身份的数据分别生成、互不混入 |
-| **M4 申报中心完整与金蝶直连** | 企业所得税预缴申报表；更正申报与版本对比；申报与缴款登记；征期提醒；金蝶 DB_VIEW 或 OPEN_API 通道；凭证数据导出 | 连续 12 个月的申报记录、缴款记录完整可查；对已申报期间发起更正，系统生成更正版并逐行展示与原版的差异；一次金蝶同步在不人工导出文件的情况下完成并生成勾稽结果；税金计提凭证数据可导出为金蝶可导入的文件 |
+| **M4 申报中心完整与金蝶直连** | 企业所得税预缴申报表；更正申报与版本对比；申报与缴款登记；征期提醒；政策变更单、草稿版本试算对比、追溯性变更的受影响期间检测；金蝶 DB_VIEW 或 OPEN_API 通道；凭证数据导出 | 连续 12 个月的申报记录、缴款记录完整可查；对已申报期间发起更正，系统生成更正版并逐行展示与原版的差异；发布一个生效日早于已锁定期间的追溯性政策版本后，系统列出全部受影响期间，并能对其中一期一键生成更正版；一次金蝶同步在不人工导出文件的情况下完成并生成勾稽结果；税金计提凭证数据可导出为金蝶可导入的文件 |
 | **M5 风险合规与看板** | 风险指标与阈值配置、预警处置；优惠跟踪与到期提醒；税负看板、退税进度看板、申报日历 | 人为制造一条超阈值数据（如一张顶额发票）后运行指标，系统生成带关联单证的预警并可处置；看板按月展示分税种税负与退税进度，数字与申报表一致 |
 | **后续** | 薪酬个税、印花税与年度汇算、凭证回写、纸质票 OCR、自动开票 / 申报（如政策与接口允许）、多租户 | — |
 
@@ -688,5 +731,27 @@ interface ReturnTemplate {
   validFrom: string; validTo: string | null;
   lines: ReturnLine[];
   checks: CheckExpression[];      // 表内与表间勾稽
+}
+
+/** 政策版本：锁定一个生效区间内的全部口径，历史期间靠它原样复现 */
+interface PolicyVersion {
+  taxType: TaxType;
+  validFrom: string; validTo: string | null;
+  rateTableVersions: Record<RateTableKind, string>;   // 税率、退税率、税目等规则表
+  ruleSetVersion: string;                             // 算法版本：公式变化时发布新规则集
+  returnTemplateVersion: string;                      // 申报表模板版本
+  sourcePolicyChangeId?: string;                      // 来源变更单：回答「为什么改」
+}
+
+/** 政策变更单：每次变化先登记再实施 */
+interface PolicyChange {
+  docRef: string;                 // 公告文号
+  publishedOn: string;            // 发布日期
+  effectiveFrom: string;          // 生效日期；早于发布日期即为追溯
+  kind: "PARAMETER" | "RULE" | "ALGORITHM" | "STRUCTURAL";
+  affectedTaxTypes: TaxType[];
+  status: "PENDING_ASSESS" | "ASSESSING" | "READY_TO_APPLY" | "PUBLISHED" | "CLOSED";
+  assessment?: { dryRunRunId: string; diffSummary: Record<string, number> };
+  impactedPeriods?: { period: string; decision: "AMEND" | "SKIP"; reason?: string }[];
 }
 ```
