@@ -1,14 +1,14 @@
 # 小微企业 ERP 技术落地方案（dev-landing）
 
-> 依据 plan.md V0.17（P0–P1 已确认）· 把产品计划翻译成可执行、可部署、可验证的工程计划
+> 依据 plan.md V0.18（P0–P1 已确认）· 把产品计划翻译成可执行、可部署、可验证的工程计划
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | Dev Landing V1.3 |
+| 文档版本 | Dev Landing V1.4 |
 | 编制日期 | 2026-12-31 |
-| 依据文档 | `plan.md` V0.17（决策 D1–D17、P1 细节决策 Q1–Q35） |
+| 依据文档 | `plan.md` V0.18（决策 D1–D17、P1 细节决策 Q1–Q35） |
 | 复用来源 | 无。全新工程，不复用任何既有 shell 或脚手架 |
-| 文档状态 | 已确认（2026-12-31，经 grilling 12 项决策，见 §2.7）；V1.1 随 plan V0.14 将 `web/` 前端由 Vue 3 改为 React（用户决策），小程序仍为 uni-app，图表库定为 Recharts，深色模式进 P1；V1.2 经二轮 grilling 确认 27 项决策（前端栈与共享代码、cookie 刷新、小程序客户端、打印、非功能目标、术语对齐，见 §2.7 标「二轮 grilling」各行）；V1.3 经三轮 grilling 确认 18 项决策（单台 ECS 与发布通道、安全基线、数据保留与软删除、批量端点，见 §2.7 标「三轮 grilling」各行；可用性的度量方式挂起，见 §1.4）；M0 的 S1–S9 结论回写本文对应章节 |
+| 文档状态 | 已确认（2026-12-31，经 grilling 12 项决策，见 §2.7）；V1.1 随 plan V0.14 将 `web/` 前端由 Vue 3 改为 React（用户决策），小程序仍为 uni-app，图表库定为 Recharts，深色模式进 P1；V1.2 经二轮 grilling 确认 27 项决策（前端栈与共享代码、cookie 刷新、小程序客户端、打印、非功能目标、术语对齐，见 §2.7 标「二轮 grilling」各行）；V1.3 经三轮 grilling 确认 18 项决策（单台 ECS 与发布通道、安全基线、数据保留与软删除、批量端点，见 §2.7 标「三轮 grilling」各行；可用性的度量方式挂起，见 §1.4）；V1.4 随 `m0-plan.md` 的 grilling 确认 M0 的 22 项执行决策（数据库双角色、`app_user` 表名、小程序工具链版本线与 pnpm 策略、S10、`check.sh` 范围、单人分支保护等，见 §2.7 标「M0 plan grilling」各行）；M0 的 S1–S10 结论回写本文对应章节 |
 
 **范围声明**：产品语义一律以 `plan.md` 为准，本文只以 `plan §x.y` 引用，不复述、不改写。本文只回答五件事——用什么建、代码放哪、边界怎么守、按什么顺序建、怎样算完成。
 
@@ -20,7 +20,7 @@
 
 ### 1.1 落地目标
 
-交付 plan §13 中 **P0（技术验证 + 工程骨架）** 与 **P1（业财一体骨架）** 对应的可上线版本：租户注册 → 建账套与期初 → 采购 / 销售 → 出入库与往来 → 滚动凭证 → 月末结账 → 法定报表与经营报表，端到端贯通且多租户隔离。M2–M4 在本文只做技术预留，不展开。
+交付 plan §13 中 **P0（技术验证 + 工程骨架）** 与 **P1（业财一体骨架）** 对应的可上线版本：租户注册 → 建账套与期初 → 采购 / 销售 → 出入库与往来 → 滚动凭证 → 月末结账 → 三大报表与经营报表，端到端贯通且多租户隔离。M2–M4 在本文只做技术预留，不展开。
 
 ### 1.2 首期范围
 
@@ -58,7 +58,7 @@
 | 指标 | 目标 | 验收阶段 |
 |---|---|---|
 | 租户隔离 | 双租户交叉测试越界记录 0 条；CI 每次构建必跑 | M0 S2 起持续 |
-| 报表性能 | 单租户 10 万行明细，三大报表 P95 < 3 s | M0 S7；M1 验收 |
+| 报表性能 | 单租户 10 万行明细，三大报表 P95 < 3 s；基线环境为 GitHub Actions `ubuntu-latest`（k6 只在主干构建跑），本地数字仅作参考（M0 plan grilling） | M0 S7；M1 验收 |
 | 写路径 | 单据审核（不含外部调用）P95 < 300 ms | M1 验收 |
 | 凭证不丢 | 事件发布注册表持久化；数据库重启后待处理事件丢失 0 | M0 S3 |
 | 定时任务 | 多实例下同一调度只执行一份；停机漏跑在恢复后自动补齐 | M0 S9 |
@@ -142,7 +142,7 @@ flowchart LR
 | React Router | 7.x（library 模式） | 路由按 feature 聚合（§6）；路由 `handle` 携带壳层元数据（`headerMode`、面包屑） |
 | TanStack Query | 5.x | 服务端状态的唯一来源；缓存键含租户 |
 | TanStack Table | 8.x | 单据列表、报表、账簿的通用表格 |
-| Recharts（经 shadcn/ui `chart` 组件） | 3.x | 仅首页与经营报表；序列颜色经 CSS 变量映射 `--chart-1`–`--chart-5`（`DESIGN.md §2.4、§5.8`）；法定报表不做图；小程序若需图表另行选型 |
+| Recharts（经 shadcn/ui `chart` 组件） | 3.x | 仅工作台与经营报表；序列颜色经 CSS 变量映射 `--chart-1`–`--chart-5`（`DESIGN.md §2.4、§5.8`）；三大报表不做图；小程序若需图表另行选型 |
 | shadcn/ui + Tailwind CSS | 最新稳定线（Tailwind 4） | Radix UI + lucide-react；组件以源码形式进入仓库；设计令牌见 `DESIGN.md`；`components.json` 别名固定为 `@/shared/components/ui`、`@/shared/lib/utils`，样式入口 `src/styles/index.css` |
 | 表单 | react-hook-form 7.x + zod 4.x + `@hookform/resolvers` 5.x | zod schema 手写并以 `satisfies` 对齐 OpenAPI 请求类型，不从 OpenAPI 生成（§2.7） |
 | 日期 | dayjs 1.11.x（`utc` + `timezone` 插件） | 固定 `Asia/Shanghai`；shadcn 日历经 `dateLib` 接入 |
@@ -155,9 +155,11 @@ flowchart LR
 
 | 库 | 版本锁定 | 说明 |
 |---|---|---|
-| uni-app（Vue 3 + Vite + TS） | `@dcloudio/*` 4.x（`uni-preset-vue` CLI） | 不依赖 HBuilderX；产物上传微信平台；仓库内唯一的 Vue 代码，P1 仅两个最小页面 |
-| 契约与共享 | 引用 `@erp/shared`（同一份 `schema.d.ts`、格式化、文案、校验 schema） | 登录态、租户切换与 `web/` 同一套 JWT 规则 |
+| uni-app（Vue 3 + Vite + TS） | `@dcloudio/*` **HBuilderX 5 线**（npm 版本形如 `3.0.0-5…`，M0 锁 `3.0.0-5030920261208003` 并精确固定，随 Renovate 升级；`uni-preset-vue` CLI） | 不依赖 HBuilderX；产物上传微信平台；仓库内唯一的 Vue 代码，P1 仅两个最小页面。注意：`@dcloudio/*` 没有 `4.x` 版本号，旧称「4.x」指 HBuilderX 4 线（最后发布 2025-12，已停更，M0 plan grilling 改锁 5 线）；npm `latest` 标签停在 2021 年的 alpha，安装必须精确指定版本；5 线 `engines.node >= 22.12.0`，Node 24 在范围内但官方未明确测试——由 S10 守护 |
+| uni-app 的 Vite | 被其 `peerDependencies` **精确锁在 5.2.8** | 与 Web 的 Vite 7 不同 major，两者是独立应用、不共享构建配置（M0 plan grilling）。5.2.8 之后的 Vite 5 安全公告集中在 5.4.x 修复：M0 先用小程序 `package.json` 的 `pnpm.overrides` 提到 5.4 最新并由 S10 试跑；override 后构建不过，则对这条 devDependency 漏洞做书面豁免（只影响开发服务器，不进产物）并记入 §14 |
+| 契约与共享 | 引用 `@erp/shared`（同一份 `schema.d.ts`、格式化、文案、校验 schema）；`@erp/shared` 以**源码直引**方式消费（`exports` 指向 `src/index.ts`，由两端 Vite 编译，不构建 `dist/`；小程序侧编译不过则退回 `tsup` 构建——M0 plan grilling） | 登录态、租户切换与 `web/` 同一套 JWT 规则 |
 | API 客户端 | openapi-fetch + 自定义 `fetch` 适配 `uni.request`（约 40 行） | 小程序无 `fetch`；信封、错误映射、`Idempotency-Key`、`X-Safe-Token` 与 Web 同一份实现 |
+| pnpm | 留在 pnpm workspace，根 `.npmrc` 加 `shamefully-hoist=true`（uni-app 维护者对 pnpm 用户的建议） | uni-app 在 pnpm 严格模式下有未决问题（workspace 白屏、monorepo 输出目录异常）；幽灵依赖由 ESLint `no-extraneous-dependencies` 守护。S10 不过则小程序退出 workspace 成独立 pnpm 根，经 `link:` 引用 `@erp/shared`（M0 plan grilling） |
 | Lint | `eslint-plugin-vue`（仅 `miniapp/`）+ `@erp/eslint-plugin-erp`；stylelint `color-no-hex`（允许变量） | 三条自定义规则双端实现；裸色值由 stylelint 拦截（§6） |
 
 ### 2.5 基础设施（阿里云暂定，云中立）
@@ -245,6 +247,22 @@ flowchart LR
 | 租户注销即删除全部数据 | 30 天冷静期（只读 + 导出）→ 个人信息脱敏、账务数据冷归档 30 年 → 90 天内清理（三轮 grilling） | 法定会计档案义务（30 年）优先于删除请求；个人信息在冷静期后即脱敏（§8.13） |
 | `main` 仅 CI 保护 | 必需 PR + CI 全绿 + ≥ 1 审批；单人开发时允许自合并，禁止直接 push（三轮 grilling） | 保留 PR 记录作为变更审计链；直接 push 会绕过 `check.sh`（§15） |
 | 钉钉 + 邮件告警 | 仅邮件（SMTP），由 Grafana 发送（用户决策，三轮 grilling Q15） | 首期运维只有一人；邮件通道零额外依赖，不经应用（§8.10） |
+| 用户表名 `user` | `app_user`，Java 实体仍为 `User`（M0 plan grilling） | `user` 是 PostgreSQL 保留字，不加引号每条 SQL 都会出错 |
+| 单一数据库账号 | 两个角色：`erp_migrate`（表主，Flyway 用）+ `erp_app`（运行，`NOBYPASSRLS`）（M0 plan grilling） | RLS 策略对表主不生效，同账号会让数据库层兜底形同虚设；备选 `FORCE ROW LEVEL SECURITY` 容易在一条 `ALTER TABLE` 里被忘掉（§5.5） |
+| AOP 环绕 `@Transactional` 设 RLS 变量 | `DataSourceTransactionManager` 子类覆写 `doBegin`（M0 plan grilling） | Spring 没有事务开始回调；`doBegin` 是唯一能保证"事务一开始就设好变量"的位置，只读事务与 `REQUIRES_NEW` 同样经过它（§8.1） |
+| `@erp/shared` 构建 `dist/` | 源码直引，由两端 Vite 编译（M0 plan grilling） | 无构建步骤、无过期产物；小程序侧编译不过则退回 `tsup`（§2.4） |
+| 运行中的应用导出 OpenAPI | 集成测试 `OpenApiExportTest` 导出到 `docs/api/`（M0 plan grilling） | CI 不需要跑着的应用，契约漂移检查可独立执行（§6） |
+| S7 基线以本地为准 | 以 GitHub Actions `ubuntu-latest` 为基线环境（M0 plan grilling） | 本地是 Windows + WSL2，延迟被虚拟化放大且因机而异；基线要能在 M1 验收与每个里程碑末复现（§1.4） |
+| P0 原型验证后丢弃重写 | S5 / S6 原型保留并演进为 M1.2 / M1.3 的实现，从第一行起符合 §5.3 约定；S7 / S8 的探针表只作测试夹具（M0 plan grilling） | 避免二次重写；代价是原型阶段就要按正式约定写代码 |
+| 单人开发时自审 PR | 必需 PR + CI 全绿，审批数 0；团队 ≥ 2 人时设 ≥ 1（M0 plan grilling） | GitHub 不允许作者审批自己的 PR，「自审」不可执行（§15） |
+| M0 不打 tag | M0 退出打 `v0.0.0`（M0 plan grilling） | `v<milestone>.<patch>` 规则下 M0 对应 0.x（§15） |
+| 小程序留在 HBuilderX 4 线 | 改锁 5 线最新并精确固定版本号（M0 plan grilling） | 4 线一年多没有新发布；5 线 `engines.node >= 22.12.0` 覆盖 Node 24（§2.4） |
+| 小程序与 Web 同用 Vite 7 | 接受 Vite 5.2.8 分叉；`pnpm.overrides` 提到 5.4 最新，不行则书面豁免（M0 plan grilling） | uni-app 的 `peerDependencies` 精确锁定 5.2.8，无法与 Web 同版（§2.4、§14 R14） |
+| 小程序直接退出 pnpm workspace | 先 workspace + 根 `.npmrc` `shamefully-hoist=true`，S10 不过再成独立 pnpm 根（M0 plan grilling） | 回退路径现在就定好，验证项不必停下来等决策（§2.4） |
+| S 表只有后端版本矩阵 | 新增 S10「小程序工具链」（M0 plan grilling） | 后端有 S1 守着，前端工具链却没有任何验证项，而小程序是风险最高的一段（§13） |
+| 本地跑全量 `check.sh` | 本地默认跑阶段 1–10；镜像 + Trivy 与 E2E 只在 CI 跑（PR 与主干都跑 E2E，PR 不推送镜像）（M0 plan grilling） | 一个人开发，main 坏了没人兜底；M0 只有两个 E2E 用例，成本可接受（§10、§12） |
+| `no-raw-color-class` 初期 `warn` | M0 起即 `error`（M0 plan grilling） | 本项目是绿地、无存量可迁，`warn` 不会被 CI 拦住（`DESIGN.md §8.3`） |
+| 图形 Logo 在 M0 确定 | M0 内只定品牌名 + 文字标识，图形 Logo 在 M1.4 上线前确定（M0 plan grilling） | Logo 不阻塞任何 S 项，但 `BrandMark` 需要一个名字（`DESIGN.md §5.1`） |
 
 ---
 
@@ -310,7 +328,12 @@ flowchart TB
 ├── DESIGN.md                  # 设计令牌、组件准入、壳层布局、页面范式（已建立）
 ├── plan.md                    # 产品与技术计划（已有）
 ├── dev-landing.md             # 本文
+├── m0-plan.md                 # M0 执行计划：§13「M0 工程」与 S1–S10 的任务级展开（权威在本文之下）
 ├── pnpm-workspace.yaml        # 前端 workspace：web、miniapp、packages/*（M0 创建）
+├── .npmrc                     # shamefully-hoist=true（uni-app 在 pnpm 严格模式下的要求，§2.4；M0 创建）
+├── .gitleaks.toml             # 密钥扫描规则（M0 创建）
+├── .githooks/                 # pre-commit：gitleaks；经 scripts/install-hooks.sh 启用（M0 创建）
+├── renovate.json              # 依赖更新：每周自动 PR，check.sh 通过才可合并（§2.6；M0 创建）
 ├── backend/                   # Spring Boot 模块化单体（Maven 多模块）
 │   ├── pom.xml                # erp-parent
 │   ├── app/  platform/  masterdata/  supplychain/  arap/  accounting/
@@ -329,9 +352,11 @@ flowchart TB
 │   ├── ui-ux/                 # 页面级设计规格与示例图（按 DESIGN.md 产出）
 │   └── ops/                   # 备份恢复、重建、升级、回滚、告警 runbook
 ├── scripts/
-│   ├── lib.sh  check.sh  dev-infra.sh  dev-server.sh  dev-web.sh  gen-api-types.sh  e2e.sh
+│   ├── lib.sh  check.sh  dev-infra.sh  dev-server.sh  dev-web.sh  gen-api-types.sh  e2e.sh  install-hooks.sh
 │   └── deploy.sh  bootstrap.sh   # 发布（人从运维网络执行）与单机重建；CI 不调用这两个脚本
-└── .github/workflows/ci.yml   # 只调用 ./scripts/check.sh
+└── .github/
+    ├── workflows/ci.yml              # 只调用 ./scripts/check.sh；主干构建并推送镜像，不持主机凭据
+    └── pull_request_template.md      # 含 DESIGN.md §8.5 的六项前端自检（M0 创建）
 ```
 
 ---
@@ -374,7 +399,7 @@ flowchart TB
 | `masterdata` | 组织 / 账套 / 科目 / 辅助核算项、部门 / 职员、客户 / 供应商、商品 / 批次策略 / 单位、仓库、税率表、结算方式、价格策略（统一价 / 等级价 / 特价）、信用策略 | §6.2 |
 | `supplychain` | 单据引擎与单据转换、采购、销售、库存事务与预留、赠品行与折扣、批次、成本（移动加权 / 月末一次加权）、暂估 | §6.3、§6.5、§7.1 |
 | `arap` | 应收应付（出入库即挂账）、收付款、预收预付、核销、账龄、信用校验 | §7.2、Q1 |
-| `accounting` | 凭证规则引擎、滚动凭证与日终定稿、凭证复核 / 红冲、科目余额表固化、期末结转 / 跨年结转、结账编排与结账检查、账簿、法定报表、经营报表取数 | §6.4、§6.6、§7.3、Q2 |
+| `accounting` | 凭证规则引擎、滚动凭证与日终定稿、凭证复核 / 红冲、科目余额表固化、期末结转 / 跨年结转、结账编排与结账检查、账簿、三大报表、经营报表取数 | §6.4、§6.6、§7.3、Q2 |
 | `app` | 启动类、`SecurityFilterChain`、MyBatis-Plus 拦截器链、Jackson / OpenAPI 配置、`@Scheduled` 入口（薄封装，调用各模块根包 Service） | — |
 
 **依赖方向**：只允许图中实线方向。`platform` 不依赖任何业务模块；`masterdata` 只依赖 `platform`；业务模块之间按 DAG；`app` 是唯一可以依赖全部模块的地方。
@@ -393,7 +418,7 @@ backend/
 ├── platform/                                 # OPEN 模块
 │   └── src/main/java/com/manage/erp/platform/
 │       ├── package-info.java                 # @ApplicationModule（OPEN，无 allowedDependencies 限制）
-│       ├── tenancy/      TenantContext · TenantLineHandler · RlsTransactionSynchronization
+│       ├── tenancy/      TenantContext · TenantLineHandler · RlsDataSourceTransactionManager
 │       ├── security/     TokenVersionFilter · SafeAuth（二级认证）· 路径匹配常量
 │       ├── datascope/    DataPermissionHandler · @DataScope · @TenantBypass
 │       ├── audit/  message/  attachment/  approval/  print/  quota/  customfield/  job/  events/
@@ -461,7 +486,7 @@ spring:
   profiles.default: web
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:erp}
-    username: ${DB_USER}
+    username: ${DB_USER}                  # web / worker 恒为运行账号 erp_app；APP_ROLE=migrate 时由 deploy.sh 注入 erp_migrate（§5.5）
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:20}
@@ -516,7 +541,7 @@ app:
     address: ${REDIS_ADDRESS:redis://localhost:6379}
 ```
 
-`application-worker.yml` 关闭 Web 服务器（`spring.main.web-application-type: none`）并开启调度；`application-web.yml` 开启 MVC、关闭 `@Scheduled`（`app.role=web` 时 `@Scheduled` bean 不装配）；`APP_ROLE=migrate` 时只装配 Flyway，迁移完成即退出（不启 Web、不启调度、不开管理端口）；同域部署不配置 CORS（Web 与 `/api/v1` 同源，小程序请求头由微信客户端携带，不受浏览器同源策略约束）。
+`application-worker.yml` 关闭 Web 服务器（`spring.main.web-application-type: none`）并开启调度；`application-web.yml` 开启 MVC、关闭 `@Scheduled`（`app.role=web` 时 `@Scheduled` bean 不装配）；`APP_ROLE=migrate` 时只装配 Flyway，迁移完成即退出（不启 Web、不启调度、不开管理端口），并由 `deploy.sh` 把 `DB_MIGRATE_USER` / `DB_MIGRATE_PASSWORD` 注入为 `DB_USER` / `DB_PASSWORD`——运行实例永远以 `erp_app` 连接（§5.5）；同域部署不配置 CORS（Web 与 `/api/v1` 同源，小程序请求头由微信客户端携带，不受浏览器同源策略约束）。
 
 ### 5.5 数据库约定
 
@@ -524,6 +549,7 @@ app:
 |---|---|
 | 主键 | `varchar(26)` ULID，应用侧生成（`Ids.next()`），按时间有序、无中心分配、迁移友好 |
 | 租户列 | 所有业务表含 `tenant_id varchar(26) not null`；所有索引（含唯一约束）以 `tenant_id` 为首列；RLS 策略按 `app.tenant_id` 过滤（plan §6.1） |
+| 数据库角色 | **两个角色**（M0 plan grilling）：`erp_migrate` 拥有全部表（Flyway 容器用），`erp_app` 运行应用（`NOBYPASSRLS`，只有 DML 与序列权限）。PostgreSQL 的 RLS 策略对表主不生效，应用若用表主账号连接，数据库层兜底会形同虚设且不报任何错；不采用同账号 + `FORCE ROW LEVEL SECURITY`，因为它容易在一条 `ALTER TABLE` 里被忘掉。本地 dev compose 与生产 RDS 各建这两个账号 |
 | 时间 | 全系统固定 `Asia/Shanghai`（无夏令时，恒为 +08:00）：`timestamptz` 列 + 数据库会话时区 `Asia/Shanghai` + JVM 默认时区 `Asia/Shanghai`；`created_at` / `updated_at` 由 MetaObjectHandler 填充；业务日期用 `date`，按北京日期 |
 | 金额 / 数量 | `numeric(18,4)`；税率 `numeric(9,6)` |
 | JSON 列 | `jsonb`，只用于：自定义字段 `custom_fields`、辅助核算维度、规则定义、审批节点定义；热查询字段不进 JSONB，单独成列并建索引；需要按 JSONB 内字段过滤时建表达式索引或生成列 |
@@ -570,7 +596,7 @@ web/src/
 |---|---|
 | 路由与壳层 | 页面只负责内容区；标题、面包屑、返回由 `AppShell` 持有；feature 内 `routes.tsx` 聚合到 `app/router.tsx` |
 | 状态分工 | 服务端状态只走 TanStack Query（缓存键强制包含 `tenantId`，切换租户即清空缓存）；Zustand 只放会话、当前租户、UI 偏好 |
-| 契约类型 | `scripts/gen-api-types.sh`：从运行中的应用导出 OpenAPI → `openapi-typescript` 生成到 `packages/shared/src/api/schema.d.ts`，Web 与小程序共用一份；任何手写 DTO 与之重复即违规 |
+| 契约类型 | `scripts/gen-api-types.sh`：先由集成测试 `OpenApiExportTest` 把 OpenAPI 导出到 `docs/api/`（CI 不需要运行中的应用，M0 plan grilling）→ `openapi-typescript` 生成到 `packages/shared/src/api/schema.d.ts`，Web 与小程序共用一份；任何手写 DTO 与之重复即违规 |
 | 共享代码边界 | `@erp/shared` 是依赖图的叶子：可被任何层引用，不得引用 `web/`、`miniapp/` 或任何框架包（React、Vue）；由 ESLint 内置 `no-restricted-imports` 守护（`DESIGN.md §7.1`）。两端共用的格式化、时间、文案、校验 schema 放这里，仅 Web 用的放 `web/src/shared` |
 | 设计守护 | 根 `DESIGN.md` 定义语义色令牌、字号层级、组件准入规则、壳层布局，以及 React 工程范式（依赖方向、数据流、路由 `handle`、组件规则，见其 §7）；`web/` 与 `miniapp/` 共用同一令牌表 |
 | 自定义 ESLint 规则（CI 强制） | `packages/eslint-plugin-erp` 双端实现（Web 的 TSX 与小程序的 `.vue`），同一规则名与报错文案：`no-raw-color-class`：`className` 内禁止裸 `bg-[#xxxxxx]` 与调色板类名，只允许语义令牌类（小程序无 Tailwind，裸色值改由 stylelint `color-no-hex` 承担）；`no-page-heading`：`features/**/pages` 的 JSX 内禁止 `<h1>`–`<h6>`；`no-direct-fetch`：禁止直接调用 `fetch` / `axios`（小程序侧为 `uni.request` / `uni.uploadFile`），只能用 `shared/api` 客户端 |
@@ -604,7 +630,8 @@ web/src/
 ### 8.1 租户上下文与 RLS
 
 - `TenantContext` 存 `ThreadLocal`；`TenantContextFilter` 从 JWT claim 解析 `tenantId / userId / orgId / accountSetId` 写入；`TaskDecorator` 与 Modulith 事件监听器在执行前复制上下文。
-- MyBatis-Plus `TenantLineInnerInterceptor` 对所有 `tenant_id` 表自动追加条件；`RLS_ENABLED` 时 `RlsTransactionSynchronization` 在事务开始时于当前连接执行 `SET LOCAL app.tenant_id`，PostgreSQL 策略据此过滤。**所有数据访问都必须在事务内**（只读用 `@Transactional(readOnly = true)`），否则 RLS 变量为空将被策略拒绝——这是有意的失败关闭。
+- MyBatis-Plus `TenantLineInnerInterceptor` 对所有 `tenant_id` 表自动追加条件；`RLS_ENABLED` 时 `RlsDataSourceTransactionManager`（`DataSourceTransactionManager` 子类，覆写 `doBegin`）在事务开始时于绑定的连接执行 `SET LOCAL app.tenant_id`，PostgreSQL 策略据此过滤。选 `doBegin` 是因为 Spring 没有事务开始回调，而只读事务与 `REQUIRES_NEW` 同样经过它（M0 plan grilling）。**所有数据访问都必须在事务内**（只读用 `@Transactional(readOnly = true)`），否则 RLS 变量为空将被策略拒绝——这是有意的失败关闭。
+- 数据库账号恒为运行角色 `erp_app`（`NOBYPASSRLS`），表主是 `erp_migrate`——RLS 策略对表主不生效，用表主账号连接会让本节的兜底全部失效（§5.5）。
 - `platform` 维护的 exempt 表（`tenant`、`flyway_schema_history`、`event_publication`、`shedlock`）不建 RLS 策略。
 - 定时任务：任务参数携带 `tenantId`（或按租户迭代），执行前显式设置上下文；忘记设置的后果是该任务看不到任何数据，而非越权。
 
@@ -642,11 +669,11 @@ web/src/
 
 - P1 登录方式只有账号密码（一个 `AuthenticationProvider`）；短信验证码登录与微信登录的 `AuthenticationProvider` 及对应适配器只定义接口，P2 实装。租户注册与邀请成员不依赖短信——激活链接由管理员复制转交。
 - JWT 自签发（RS256，密钥对由环境变量注入），资源服务器校验；claim：`sub`、`tid`（租户）、`org`、`ver`（令牌版本）、`authorities`。
-- `TokenVersionFilter` 在 `BearerTokenAuthenticationFilter` 之后比对 `user.token_version`（Redis 缓存，变更即失效）。
-- 令牌生命周期（用户决策，grilling Q5；存放方式为二轮 grilling）：access JWT 30 min + refresh token 30 天；refresh token 以哈希存 Redis，每次刷新即轮换（旧 token 立即失效），并随 `user.token_version` 一同失效。**Web**：access token 只存内存；refresh token 放 `httpOnly` + `Secure` + `SameSite=Strict` cookie，`Path=/api/v1/auth`（`local` / `e2e` profile 不加 `Secure`）；多标签页用 Web Locks API 串行化刷新，后端对刚轮换的旧 refresh token 给 30 s 宽限期兜底（仅一次）。**小程序**无 cookie：refresh token 存本地存储（`uni.setStorageSync`），经请求体发送，access token 只存内存。
+- `TokenVersionFilter` 在 `BearerTokenAuthenticationFilter` 之后比对 `app_user.token_version`（Redis 缓存，变更即失效）。
+- 令牌生命周期（用户决策，grilling Q5；存放方式为二轮 grilling）：access JWT 30 min + refresh token 30 天；refresh token 以哈希存 Redis，每次刷新即轮换（旧 token 立即失效），并随 `app_user.token_version` 一同失效。**Web**：access token 只存内存；refresh token 放 `httpOnly` + `Secure` + `SameSite=Strict` cookie，`Path=/api/v1/auth`（`local` / `e2e` profile 不加 `Secure`）；多标签页用 Web Locks API 串行化刷新，后端对刚轮换的旧 refresh token 给 30 s 宽限期兜底（仅一次）。**小程序**无 cookie：refresh token 存本地存储（`uni.setStorageSync`），经请求体发送，access token 只存内存。
 - 二级认证：敏感操作要求 `X-Safe-Token`（重新输入密码换取，`POST /api/v1/auth/safe-token`，Redis 存 5 min），`@PreAuthorize("… and @safeAuth.verified()")`；批量操作整体只验一次（§8.2）。
 - 租户切换与会话信息（三轮 grilling）：`POST /api/v1/auth/switch-tenant` 以当前 refresh token 换发目标租户的 access / refresh（用户须是该租户成员）；前端只经 `GET /api/v1/auth/me` 取用户、权限点、套餐开关与可切换租户列表——菜单、路由守卫（`handle.permission` / `handle.planFeature`，`DESIGN.md §7.5`）都从这一份状态派生，不在页面里另行推断。
-- 密码策略（三轮 grilling，plan §11）：至少 8 位且同时含字母与数字；不强制周期更换；管理员重置后首次登录必须改密（`user.must_change_password`）；改密、重置都递增 `user.token_version` 使旧会话失效。哈希用 `Argon2PasswordEncoder`，参数按 OWASP 当前推荐（M0 S4 按机器实测后锁定，并记录单次哈希耗时）。
+- 密码策略（三轮 grilling，plan §11）：至少 8 位且同时含字母与数字；不强制周期更换；管理员重置后首次登录必须改密（`app_user.must_change_password`）；改密、重置都递增 `app_user.token_version` 使旧会话失效。哈希用 `Argon2PasswordEncoder`，参数按 OWASP 当前推荐，以 CI runner（与 ECS 同为 x86 Linux）实测后锁定并记录单次哈希耗时，M1.4 在真实 ECS 上复核（M0 plan grilling）。
 - 登录失败限速：Redis 计数 `(account, ip)`，超限 429；**同一账号**连续失败达 `app.security.login.max-failures`（10）次锁定 `lock-ttl`（15 min），按账号维度独立于 IP 维度。IP 取自 `RemoteIpValve` 解析后的地址，只信任 `TRUSTED_PROXIES` 中的代理（§5.4），攻击者伪造 XFF 无法重置计数。
 
 ### 8.8 数据范围拦截器
@@ -736,6 +763,8 @@ web/src/
 ```
 
 - `.env.example` 列全所有环境变量与示例值；`cp .env.example .env` 后本地即可启动；CI 从 `.env.example` 校验"配置项与代码一致"。
+- `check.sh` 的范围（M0 plan grilling）：本地默认跑到漏洞扫描为止，镜像构建 + Trivy 与 E2E 两个重阶段只在 CI 跑，本地显式 `./scripts/check.sh --full` 才执行；CI 在 PR 与主干都跑全量，PR 构建并扫描镜像但不推送。
+- 本地唯一支持的环境是 Windows + Git Bash + Docker Desktop（WSL2 后端，M0 plan grilling）；macOS / Linux 不承诺，但脚本保持 bash 以便 CI 复用。
 - `local` profile：MinIO、本地 Redis、`RLS_ENABLED=true`（本地也开 RLS，避免"本地能跑、线上被拒"）。
 - 开发种子数据（演示租户、管理员、小企业会计准则科目模板）由 `local` profile 的初始化器写入；科目模板本身是生产数据，放在 `R__chart_templates.sql`。
 - 外部服务：P1 无真实调用；测试一律 WireMock；任何自动化测试都不得依赖外部 API。
@@ -759,7 +788,7 @@ web/src/
 - 发布由人从运维网络执行 `./scripts/deploy.sh <git-sha>`：SSH 到主机 → 拉取指定 tag 镜像 → 迁移 → 滚动替换 → 健康检查。脚本从本机读取主机别名，私钥只在运维人员本机。
 - 安全组对 22 端口只放行运维出口 IP；`sshd` 禁密码登录（`PasswordAuthentication no`），只允许密钥；运维网络变化时先改安全组再发布。
 
-**发布流程**（`deploy.sh` 内的步骤，失败即停在当前步并告警）：① `docker compose pull` 指定 tag → ② 迁移：以 `APP_ROLE=migrate` 启动一次性容器（同一应用镜像，Flyway 版本与应用一致），执行 `flyway migrate` 后退出；失败则到此为止，在跑实例不受影响 → ③ `docker compose up -d --no-deps app-web-1`，等 `/healthz` 通过后再替换 `app-web-2`（Nginx upstream 两实例始终至少一个在线）→ ④ 替换 `app-worker`（ShedLock 保证切换中同一调度只有一份）→ ⑤ 任一步健康检查失败，`deploy.sh` 以上一 tag 重新执行 ③–④ 回滚。
+**发布流程**（`deploy.sh` 内的步骤，失败即停在当前步并告警）：① `docker compose pull` 指定 tag → ② 迁移：以 `APP_ROLE=migrate` 启动一次性容器（同一应用镜像，Flyway 版本与应用一致；注入表主账号 `erp_migrate`），执行 `flyway migrate` 后退出；失败则到此为止，在跑实例不受影响 → ③ `docker compose up -d --no-deps app-web-1`，等 `/healthz` 通过后再替换 `app-web-2`（Nginx upstream 两实例始终至少一个在线）→ ④ 替换 `app-worker`（ShedLock 保证切换中同一调度只有一份）→ ⑤ 任一步健康检查失败，`deploy.sh` 以上一 tag 重新执行 ③–④ 回滚。
 
 **单主机与重建**（runbook：`docs/ops/rebuild.md`；用户决策，三轮 grilling）：首期不上 Terraform——有状态数据都在托管服务，主机本身是可替换的计算资源。
 
@@ -786,11 +815,11 @@ web/src/
 | 集成测试 | Spring Boot Test + Testcontainers（PostgreSQL / Valkey / MinIO） | 单据审核原子性、滚动凭证与定稿、部分红冲、结账全流程、RLS 双租户交叉、数据范围、令牌版本强制下线、ShedLock 去重 | 必跑（PR 跑核心子集，主干跑全量） |
 | 契约 | springdoc 导出 vs `docs/api/*.json`；WireMock | OpenAPI 漂移检测；适配器契约与重试 | 必跑 |
 | 前端 | Vitest + React Testing Library；ESLint / stylelint 自定义规则；size-limit | hooks、金额格式化、主题三态切换与持久化、三条设计规则、体积预算 | 必跑 |
-| E2E | Playwright；环境为 GitHub Actions 内用 `docker-compose.e2e.yml` 起的完整栈（PostgreSQL / Valkey / MinIO / app / nginx），每次运行全新数据库，不依赖阿里云（用户决策，grilling Q8） | 主链路（注册 → 建账 → 采购 → 销售 → 结账 → 报表）+ 四条专项（登录与 cookie 刷新、切换租户后缓存清空、单据新建 → 审核 → 生成凭证、结账向导）+ 深色切换冒烟；逐页视觉检查走 PR 自检清单，P1 不做截图比对 | 每次主干构建必过；staging 只用于人工验收与压测 |
-| 压测 | k6 | 报表 P95 < 3 s @ 10 万行；单据审核吞吐 | M0 S7 与每个里程碑末 |
+| E2E | Playwright；环境为 GitHub Actions 内用 `docker-compose.e2e.yml` 起的完整栈（PostgreSQL / Valkey / MinIO / app / nginx），每次运行全新数据库，不依赖阿里云（用户决策，grilling Q8） | 主链路（注册 → 建账 → 采购 → 销售 → 结账 → 报表）+ 四条专项（登录与 cookie 刷新、切换租户后缓存清空、单据新建 → 审核 → 生成凭证、结账向导）+ 深色切换冒烟；逐页视觉检查走 PR 自检清单，P1 不做截图比对 | PR 与主干构建都过（M0 plan grilling：一个人开发，主干坏了没人兜底；M0 只有登录与 cookie 刷新、深色切换两个用例）；staging 只用于人工验收与压测 |
+| 压测 | k6 | 报表 P95 < 3 s @ 10 万行；单据审核吞吐 | M0 S7 与每个里程碑末；只在主干构建跑，基线环境 GitHub Actions `ubuntu-latest`（§1.4） |
 | 安全 | osv-scanner、Trivy、gitleaks | 依赖漏洞、许可证清单、镜像扫描、密钥 | 必跑；高危 0 |
 
-测试数据的租户隔离用固定双租户夹具（`TenantA` / `TenantB`），任何新 Mapper 的交叉测试由 ArchUnit 规则强制生成对应测试占位（M0 S2 决定是否可行，否则由代码审查清单兜底）。
+测试数据的租户隔离用固定双租户夹具（`TenantA` / `TenantB`），任何新 Mapper 的交叉测试由 ArchUnit 规则强制生成对应测试占位（M0 S2 决定是否可行，否则由代码审查清单兜底）。集成测试的「核心子集」= S1–S4、S9、S10 对应的测试，PR 必跑；S5–S8 的测试数据量大，只在主干全量跑（M0 plan grilling）。
 
 ---
 
@@ -798,24 +827,26 @@ web/src/
 
 | 阶段 | 内容概要 | 依赖 |
 |---|---|---|
-| **M0** 工程骨架与技术验证 | 仓库布局、`scripts/`、CI、`README.md`、`DESIGN.md` 令牌落地、Compose、基础骨架；技术验证 S1–S9 | — |
+| **M0** 工程骨架与技术验证 | 仓库布局、`scripts/`、CI、`README.md`、`DESIGN.md` 令牌落地、Compose、基础骨架；技术验证 S1–S10 | — |
 | **M1.1** 平台与主数据 | 租户 / 用户 / 成员 / 角色 / 数据范围 / 审批流 / 消息 / 附件 / 套餐与限额 / 自定义字段；深色模式切换；主数据全部；期初建账与导入 | M0 |
 | **M1.2** 供应链与往来 | 单据引擎；采购 / 销售 / 库存核心；应收应付、核销、信用；成本基础 | M1.1 |
 | **M1.3** 会计与报表 | 凭证引擎、滚动凭证与定稿、复核 / 红冲、科目余额表、结账编排与检查、跨年结转、账簿、三大报表、经营报表、工作台（P1 极简版） | M1.2 |
-| **M1.4** 上线准备 | 小程序骨架（登录 / 首页）、等保二级测评、备份恢复演练、监控告警、生产 Compose | M1.3 |
+| **M1.4** 上线准备 | 小程序页面（登录 / 工作台；工程骨架已在 M0 搭好）、等保二级测评、备份恢复演练、监控告警、生产 Compose、图形 Logo | M1.3 |
 | **M2** 财务成熟（plan §13 P2） | 出纳、资产、薪酬、费控、开票、纳税；小程序审批与报销；外部适配器实装 | M1；需先过 grilling |
 | **M3 / M4** | 按 plan §13；技术预留见下 | M2 |
 
 ### M0 工程
 
-- 按 §4 建仓；`backend/` 六个 Maven 模块骨架（含 `package-info` 与 `ModuleStructureTest`）；pnpm workspace 与 `packages/shared`、`packages/eslint-plugin-erp`；`web/`、`miniapp/` 初始化并接入三条自定义规则（小程序另加 stylelint）；`.nvmrc` = 24；`components.json` 别名；`size-limit` 四条预算。
-- `scripts/lib.sh` + `check.sh`（§10）；`.github/workflows/ci.yml` 只调用 `check.sh` 并在主干构建时推送镜像（不持有主机凭据）；`scripts/deploy.sh`、`scripts/bootstrap.sh` 与 `deploy/grafana/` 的告警 provisioning；GitHub 分支保护按 §15 配置。
+M0 的任务级展开——工程批次、任务卡、每个 S 项的验证步骤与回退路径——见 `m0-plan.md`（权威在本文之下）；本节只定范围与验收。
+
+- 按 §4 建仓；`backend/` 六个 Maven 模块骨架（含 `package-info` 与 `ModuleStructureTest`）；pnpm workspace 与 `packages/shared`、`packages/eslint-plugin-erp`；`web/`、`miniapp/` 初始化并接入三条自定义规则（小程序另加 stylelint；根 `.npmrc` `shamefully-hoist=true`，§2.4）；`.nvmrc` = 24；`components.json` 别名；`size-limit` 四条预算。
+- `scripts/lib.sh` + `check.sh`（§10）；`.github/workflows/ci.yml` 只调用 `check.sh` 并在主干构建时推送镜像（不持有主机凭据）；`scripts/deploy.sh`、`scripts/bootstrap.sh` 与 `deploy/grafana/` 的告警 provisioning；GitHub 分支保护按 §15 配置；gitleaks 经 `.githooks/` 在 pre-commit 运行。
 - `README.md`：仓库布局、不可违反的约定（§1.3）、脚本命令、文档权威顺序 `plan.md > DESIGN.md > dev-landing.md > code`，并写明 `blueprint.md` 不属于本产品。
 - `DESIGN.md` 已建立（晴空透亮 / 深空净夜；OKLCH 语义令牌、状态与图表色板、字体与金额排版、shadcn/ui 准入、七类页面范式、React 工程范式）；M0 将浅 / 深两套令牌落到 `web/src/styles/` 与 `miniapp/src/styles/tokens.scss`。
-- `deploy/compose/docker-compose.dev.yml` + `.env.example`；Flyway 第一批迁移（租户、用户、`shedlock`、`event_publication`、RLS 基础策略函数）。
+- `deploy/compose/docker-compose.dev.yml` + `.env.example`；Flyway 第一批迁移（租户、`app_user`、成员、`shedlock`、`event_publication`、RLS 基础策略函数）与两个数据库角色 `erp_migrate` / `erp_app`（§5.5）。
 - 基础骨架：登录、`TenantContext`、拦截器链、统一信封、OpenAPI 分组、健康检查。
 
-### M0 技术验证（S1–S9）
+### M0 技术验证（S1–S10）
 
 | 编号 | 验证内容 | 通过标准 | 产出 |
 |---|---|---|---|
@@ -828,14 +859,15 @@ web/src/
 | S7 | 余额固化与报表性能：`account_balance` 固化 + 实时聚合；下钻链路 | 10 万行明细下三大报表 P95 < 3 s；下钻 报表 → 凭证 → 单据 可用 | 性能基线写入 §1.4 |
 | S8 | 自定义字段：JSONB + 元数据 + 表单 / 列表 / 打印渲染 + Excel 导出 | 三类渲染与导出一致；无 JSONB 查询性能退化 | — |
 | S9 | 定时任务：`@Scheduled` + ShedLock 多实例；补齐式扫描；`job_run` 记录与手动触发接口 | 两实例并行同一调度只执行一份；停机错过的定稿在恢复后自动补齐；手动触发留痕 | 结论回写 §7、§14 |
+| S10 | 小程序工具链：uni-app CLI（HBuilderX 5 线）在 Node 24 + pnpm 10 下构建 `mp-weixin`；`@erp/shared` 源码直引可编译；`darkmode: true` 生效；三条自定义规则与 stylelint 可运行（M0 plan grilling） | `build:mp-weixin` 通过；共享包可编译；规则可运行。不通过时按 §2.4 回退：workspace 加 `shamefully-hoist` 仍不行则小程序成独立 pnpm 根；源码直引不行则退回 `tsup`；Vite override 不行则书面豁免 | 结论回写 §2.4、§4、§14 |
 
-S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基线、§2 版本锁定、§8 实现要点、§14 风险），未通过的项在本阶段内替换方案，不得带入 M1。
+S1–S10 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基线、§2 版本锁定、§8 实现要点、§14 风险），未通过的项在本阶段内替换方案，不得带入 M1。
 
 ### M1.1 平台与主数据
 
 - **后端**：`platform` 全部能力，含账号密码登录与短信 / 微信登录适配器的接口和 WireMock 桩；`masterdata` 全部实体与导入；科目模板（小企业会计准则默认、企业会计准则可选，plan Q8）；税率表（系统级、带生效期，plan Q23/Q30）；期初余额与试算平衡（plan Q35）。
 - **前端**：登录 / 租户切换 / 二级认证；主数据全部页面；期初建账向导；系统管理（成员、角色、审批流配置、用量限额）。
-- **基础设施**：生产 Compose 骨架、Secret 注入、Prometheus 采集。
+- **基础设施**：生产 Compose 骨架、Secret 注入、Prometheus 采集；`scripts/deploy.sh` 含滚动替换 web ×2 的完整演练（M0 只在 e2e 栈演练迁移失败与回滚两条路径，M0 plan grilling）。
 - **交付物**：可注册、可建账、可录期初并试算平衡的空系统。
 - **端到端验收**：注册租户 → 选择纳税人资格与会计准则 → 导入客户 / 供应商 / 商品 → 录入期初 → 试算平衡 → 账套启用。
 
@@ -881,6 +913,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 | R11 | 数据量增长超出预期，单表过大（首期不分区） | 查询与报表退化 | 监控 `bill_line`、`inventory_txn`、`voucher_entry` 三张大表的行数与体积；达到 5,000 万行 / 20 GB 阈值即启动分区改造（§5.5），ULID 时间有序支持分批迁移；`audit_log` 已按年分区 |
 | R12 | 仓库并存 React（Web）与 Vue（小程序）两种框架 | 维护成本；共享代码误耦合 | 共享限定为 `packages/shared` 纯 TS（无框架依赖，ESLint 守护）；Vue 仅限小程序且 P1 体量极小；M2 小程序上线审批 / 报销时重新评估是否迁 Taro |
 | R13 | **宿主机单点**：首期只有一台 ECS，Nginx、web、worker、Prometheus / Grafana 同机（用户决策，三轮 grilling） | 主机故障即全站不可用；发布窗口内 CPU / 内存争抢；监控与应用同时宕机时无告警 | 有状态数据全在托管服务（RDS / Redis / OSS），主机只是可替换的计算资源：云盘每日快照（保留 7 天）+ 每月自定义镜像 + `scripts/bootstrap.sh` 一键重建（RTO ≤ 1 h，§11）；每季度演练重建并记录耗时；可用性目标如实定为 99.0%（§1.4）；资源水位（CPU / 内存 / 磁盘）告警走邮件；P2 迁多主机 + K8s 时解除此项 |
+| R14 | **小程序工具链**：uni-app 的 `peerDependencies` 精确锁定 Vite 5.2.8（2024-03），后续 Vite 5 安全公告集中在 5.4.x 修复，可能撞上「高危依赖 0」门禁；且 uni-app 在 pnpm 严格模式下有未决问题（workspace 白屏、monorepo 输出目录异常） | 小程序无法构建，或 CI 门禁长期红 | S10 专项验证（M0 plan grilling）；先 `pnpm.overrides` 提到 5.4 最新，不行则对这条只影响开发服务器的 devDependency 做书面豁免并记录在此；pnpm 先加根 `.npmrc` `shamefully-hoist=true`，不行则小程序成独立 pnpm 根；`@dcloudio/*` 版本精确固定、不追 npm `latest` |
 | L1 | **许可证：Redis** ≥ 7.4 为 RSAL / SSPL，Redis 8 为 AGPL | 自建 Redis 的许可风险 | 生产用云托管 Redis 兼容服务；自建 / 测试用 Valkey（BSD-3） |
 | L2 | **许可证：MinIO** 为 AGPL-3.0 | 若进入生产分发可能触发 AGPL 义务 | 仅限开发 / 测试；生产用阿里云 OSS（S3 兼容 API）；不修改、不分发 MinIO |
 | L3 | **许可证：XXL-Job** 为 GPL-3.0 | 若未来引入需法务确认 | 首期不引入；plan §6.11 升级路径已标注 GPL 与安全基线 |
@@ -894,9 +927,9 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 | 项 | 规范 |
 |---|---|
 | 仓库约定入口 | `README.md` 是仓库约定的唯一入口（布局、命令、文档权威顺序）；不引入 `AGENTS.md`、`docs/agents/` 等其他约定目录（用户决策） |
-| 分支 | 主干开发（trunk-based）：`main` 受保护——**必需 PR + CI 全绿 + ≥ 1 人审批**才能合并，禁止直接 push；单人开发时允许自己审批自己的 PR，但不得绕过 PR（三轮 grilling：PR 记录是变更审计链，直接 push 会绕过 `check.sh`）；短生命周期分支 `feat/<module>-<slug>`、`fix/<slug>`；存活 ≤ 3 天 |
-| 提交 | Conventional Commits，scope 用模块名：`feat(accounting): rolling voucher finalize`、`fix(supplychain): negative stock guard` |
-| 发布 | tag `v<milestone>.<patch>`（如 `v1.3.0` 对应 M1.3）；CHANGELOG 按 milestone 记录；镜像 tag = git SHA |
+| 分支 | 主干开发（trunk-based）：`main` 受保护——**必需 PR + CI 全绿**才能合并，禁止直接 push（三轮 grilling：PR 记录是变更审计链，直接 push 会绕过 `check.sh`）；审批数在单人阶段为 0，团队 ≥ 2 人时设 ≥ 1（M0 plan grilling：GitHub 不允许作者审批自己的 PR，「自审」不可执行）；唯一的例外是 M0 的初始提交（含 CI 本身）直接落 `main`，随后立即开启保护；短生命周期分支 `feat/<module>-<slug>`、`fix/<slug>`；存活 ≤ 3 天 |
+| 提交 | Conventional Commits，scope 用模块名：`feat(accounting): rolling voucher finalize`、`fix(supplychain): negative stock guard`；任务编号（如 `E2.4`）只出现在 PR 标题，不进提交信息（M0 plan grilling） |
+| 发布 | tag `v<milestone>.<patch>`（如 `v1.3.0` 对应 M1.3；M0 退出打 `v0.0.0`，M0 plan grilling）；CHANGELOG 按 milestone 记录；镜像 tag = git SHA |
 | 验证 | 本地与 CI 只有一个入口 `./scripts/check.sh`；不过不合并 |
 | 脚本纪律 | 所有可重复命令放 `scripts/`，`set -euo pipefail`，共享 `lib.sh`；禁止在 README 里写与脚本不一致的命令 |
 | 迁移 | 已执行迁移文件不可改；只追加；禁止 `DROP` 不经 expand / contract；迁移 review 必须包含回滚说明 |
@@ -911,9 +944,9 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 
 | plan 概念（§） | 数据表 | 后端模块 / 位置 | 前端目录 |
 |---|---|---|---|
-| 租户、用户、成员（§3、§6.1） | `tenant`、`user`、`membership` | `platform/tenancy`、`platform/internal` | `web/src/features/auth`、`features/system` |
+| 租户、用户、成员（§3、§6.1） | `tenant`、`app_user`、`membership` | `platform/tenancy`、`platform/internal` | `web/src/features/auth`、`features/system` |
 | 角色、权限点、数据范围（§6.7） | `role`、`permission`、`role_permission` | `platform/datascope`、`platform/internal` | `features/system` |
-| 令牌版本号强制下线、二级认证（§6.7、D14） | `user.token_version`、Redis `safe-auth:*` | `platform/security`、`app/config` | `features/auth` |
+| 令牌版本号强制下线、二级认证（§6.7、D14） | `app_user.token_version`、Redis `safe-auth:*` | `platform/security`、`app/config` | `features/auth` |
 | 套餐开关与用量限额（§6.1） | `tenant.plan`、`tenant.quota` | `platform/quota` | `features/system` |
 | 审批流（§6.8） | `approval_flow`、`approval_instance` | `platform/approval` | `features/system`、`miniapp`（P2） |
 | 消息、附件、审计（§6.8） | `message`、`attachment`、`audit_log` | `platform/message`、`attachment`、`audit` | `shared/components` |

@@ -4,7 +4,7 @@
 > **适用范围**：`web/`（React 管理端）与 `miniapp/`（uni-app 小程序）的全部页面、模式组件、shadcn/ui 控件
 > **权威地位**：本文件是前端视觉、交互与工程范式的唯一事实源（Single Source of Truth）。产品语义以 `plan.md` 为准；文档权威顺序 `plan.md > DESIGN.md > dev-landing.md > code`。仓库根目录的 `blueprint.md` 属于另一产品，不在本产品权威链内。
 > **协作约束**：人类开发者与 AI 编程助手在**新增页面、修改样式、通过 `shadcn` CLI 引入新控件、引入新的状态或数据流写法**前，必须先遵循本规范。页面级设计规格依据本文产出，放在 `docs/ui-ux/<feature>.md`；本文只定系统级规则。
-> **版本**：V2.2（2026-12-31，React 版；深色模式纳入 P1；经 dev-landing 二轮 grilling 对齐术语、状态码与 workspace 结构）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
+> **版本**：V2.3（2026-12-31，React 版；深色模式纳入 P1；经 dev-landing 二轮 grilling 对齐术语、状态码与 workspace 结构；经 m0-plan grilling 调整 Logo 确定时点、`no-raw-color-class` 级别，并统一「三大报表」为规范名）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
 
 ---
 
@@ -13,7 +13,7 @@
 本产品是**面向小微企业的业财税一体化 SaaS**（plan §0）：采购、销售、库存、往来、凭证、结账、报表在一条链路上贯通。界面同时承载三类高频场景：
 
 1. **高密度单据与账表**：单据明细网格、凭证分录、账簿与三大报表追求高信噪比，不能靠"高饱和实心块 + 1px 硬黑框"堆砌层次，而应通过**色温面差、轻透语义徽章、微弱阴影与克制留白**建立秩序。
-2. **经营者看板**：首页与经营报表面向老板，数字要大而准、一眼可读，可下钻到单据。
+2. **经营者看板**：工作台与经营报表面向老板，数字要大而准、一眼可读，可下钻到单据。
 3. **数字优先，可核对**：财务数据的第一要求是**可核对**——金额右对齐、千分位、负数红字加括号、合计行位置固定、任一报表数字可逐级下钻到凭证与单据（plan Q4）。
 
 ### 五大核心设计原则
@@ -95,7 +95,7 @@
 
 ### 2.4 图表色板（Chart Palette）
 
-首页与经营报表的图表（销售趋势、毛利趋势、应收账龄分布、客户 / 商品排行）只允许消费以下 5 个 Token，禁止使用图表库默认的橙棕 / 彩虹色板：
+工作台与经营报表的图表（销售趋势、毛利趋势、应收账龄分布、客户 / 商品排行）只允许消费以下 5 个 Token，禁止使用图表库默认的橙棕 / 彩虹色板：
 
 | Token | 色相 | 浅色模式 OKLCH（近似 Hex） | 深色模式 OKLCH | 典型用途 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -158,7 +158,7 @@ web/src/styles/tokens.css（或入口样式表）
 
 | 层级 | Class 组合 | 用途 |
 | :--- | :--- | :--- |
-| **KPI 大数字** | `text-2xl font-semibold tracking-tight tabular-nums text-foreground` | 首页四个指标卡、账龄汇总 |
+| **KPI 大数字** | `text-2xl font-semibold tracking-tight tabular-nums text-foreground` | 工作台四个指标卡、账龄汇总 |
 | **区块/弹层标题** | `text-base font-semibold tracking-tight text-foreground` | `CardTitle`、`DialogTitle`、单据页"明细 / 关联单据"分区标题 |
 | **正文/控件默认** | `text-sm leading-relaxed text-foreground`（14px） | 表单项、列表主列、按钮、常规正文、报表项目列 |
 | **紧凑数据/次级控件** | `text-[13px] leading-5`（13px）或 `text-xs`（12px） | **单据明细网格单元格**、表格辅助列、侧栏分组标题、筛选条、时间戳 |
@@ -214,7 +214,7 @@ web/src/styles/tokens.css（或入口样式表）
 严格克制，防止中后台花哨：
 - **允许使用**：仅限 **登录页视觉区**。
 - **实现规范**：单一 `pointer-events-none` 径向渐变背景层，中心冷蓝 `rgba(59, 130, 246, 0.13)` → 过渡淡靛 `rgba(129, 140, 248, 0.06)` → `68%` 处完全透明，不叠加多余动画或噪点。
-- **严禁使用**：列表页、单据页、报表页、向导页、首页、设置页内禁止加渐变光晕，保持纯白净度。
+- **严禁使用**：列表页、单据页、报表页、向导页、工作台、设置页内禁止加渐变光晕，保持纯白净度。
 
 ### 4.4 密度与节奏
 
@@ -238,12 +238,12 @@ web/src/styles/tokens.css（或入口样式表）
 - **菜单与路由同源**：侧栏菜单由路由表（含 `handle` 元数据，§7.5）加权限与套餐开关过滤生成，不单独维护菜单配置。
 - **场景自适应三态顶栏（路由 `handle.headerMode`）**：
   - **`merged`**（单据编辑页 `/…/new`、`/…/:id`）：隐藏全局顶栏，页面顶部的**单据概览条**（`h-12`）作为唯一顶栏，彻底消灭双顶栏；
-  - **`standard`**（列表、报表、首页、设置页，默认）：`h-11`（`44px`），`border-b border-border/50 bg-background/80 backdrop-blur-md`；左区承载面包屑与 `<PageHeaderMeta>`（总数 / 期间状态徽章），右区承载 `<PageHeaderActions>`（页面主操作，**至多 1 个 `default`**，由页面经 Portal 挂载到顶栏插槽）与平台级微组件（运行中任务呼吸胶囊、`⌘K` 触发器、消息）；
+  - **`standard`**（列表、报表、工作台、设置页，默认）：`h-11`（`44px`），`border-b border-border/50 bg-background/80 backdrop-blur-md`；左区承载面包屑与 `<PageHeaderMeta>`（总数 / 期间状态徽章），右区承载 `<PageHeaderActions>`（页面主操作，**至多 1 个 `default`**，由页面经 Portal 挂载到顶栏插槽）与平台级微组件（运行中任务呼吸胶囊、`⌘K` 触发器、消息）；
   - **`hidden`**：P1 不使用。
-- **导航选中态**：无硬描边，浅色模式为**浮起白底圆角胶囊**（`data-active:bg-background data-active:text-primary data-active:shadow-xs data-active:font-medium`），深色模式为柔提亮蓝灰底。分组按业务模块（首页 / 采购 / 销售 / 库存 / 资金 / 账务 / 基础档案 / 系统），当前模块默认展开，其余折叠。
+- **导航选中态**：无硬描边，浅色模式为**浮起白底圆角胶囊**（`data-active:bg-background data-active:text-primary data-active:shadow-xs data-active:font-medium`），深色模式为柔提亮蓝灰底。分组按业务模块（工作台 / 采购 / 销售 / 库存 / 资金 / 账务 / 基础档案 / 系统），当前模块默认展开，其余折叠。
 - **分组标签**：`text-[11px] font-medium tracking-wide text-muted-foreground/80`。
 - **菜单可见性**：受套餐开关（`plan §6.1`）与权限点（`plan §6.7`）双重控制，未开通 / 无权限的菜单项**不渲染**。
-- **品牌 Logo**：M0 确定；通过 `shared/components/common/BrandMark.tsx` 渲染，消费 `--brand-mark-start` 至 `--brand-mark-end` 语义 Token 渐变（浅色为清透钴蓝→靛紫，深色自动转为偏冷白微光）；站点图标同步内置 `@media (prefers-color-scheme: dark)` 适配。
+- **品牌标识**：品牌名与文字标识在 M0 确定，图形 Logo 在 M1.4 上线前确定（m0-plan grilling）；通过 `shared/components/common/BrandMark.tsx` 渲染，消费 `--brand-mark-start` 至 `--brand-mark-end` 语义 Token 渐变（浅色为清透钴蓝→靛紫，深色自动转为偏冷白微光）；站点图标同步内置 `@media (prefers-color-scheme: dark)` 适配。
 
 ### 5.2 按钮（`Button`）
 - `default`（主操作）：`bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(37_99_235/25%)] hover:bg-primary/92` —— 顶部 1px 极细高光带来"清透立体感"。
@@ -305,7 +305,7 @@ interface StatusBadgeProps {
 
 ### 5.8 图表
 - 图表库为 **Recharts**（经 shadcn/ui `chart` 组件，`dev-landing §2.3`）：颜色只经 `config` 映射 `--chart-1`–`--chart-5`，网格线 `--border`、坐标文字 `--muted-foreground`；圆角柱、无渐变、无阴影；tooltip 与 legend 用组件自带的 `ChartTooltip` / `ChartLegend`（已对齐浮层材质 `bg-popover/85 backdrop-blur-xl border border-border/70 shadow-float rounded-lg`），不自绘。
-- 图表用于首页与经营报表；法定报表（资产负债表、利润表、现金流量表）**不做图**，只做表。
+- 图表用于工作台与经营报表；三大报表（资产负债表、利润表、现金流量表）**不做图**，只做表。
 
 ### 5.9 向导（`StepWizard`）
 - 步骤条用 `Badge` 组合（已完成 `success`、当前 `info`、未到 `neutral`），连接线 `border-border/70`；不引入新 Token。
@@ -338,14 +338,14 @@ interface StatusBadgeProps {
 - `StepWizard` 步骤条 + 当前步骤说明 + 检查清单 / 表单 + 底部按钮（上一步 / 重新检查 / 下一步）；阻断项存在时「结账」「启用账套」禁用；每步可展开明细并跳转处理。
 
 ### 范式 E · 控制台与系统设置页（`/`、`/system/*`、`/masterdata/account-set`）
-- **首页**：顶部四个 KPI 卡（轻盈白卡 + 柔和浅底图标圆块 `bg-primary-soft text-primary` + `tabular-nums` 大数字）；中部图表（`--chart-*`）；右侧待办列表（待审核、待复核、账期到期、库存预警），每项可点进列表；新租户显示建账引导卡。
+- **工作台**：顶部四个 KPI 卡（轻盈白卡 + 柔和浅底图标圆块 `bg-primary-soft text-primary` + `tabular-nums` 大数字）；中部图表（`--chart-*`）；右侧待办列表（待审核、待复核、账期到期、库存预警），每项可点进列表；新租户显示建账引导卡。
 - **系统设置**：左侧二级菜单使用与主侧栏一致的无框柔选态（激活 `bg-primary-soft text-primary font-medium`，悬停 `hover:bg-muted/70`）；用量以 `Progress` 呈现。
 
 ### 范式 F · 凭证页（`/accounting/vouchers`、凭证编辑）
 - 列表按期间分组；凭证编辑为分录网格（摘要、科目 `AccountPicker`、辅助核算、借方、贷方），底部合计行 + 借贷平衡指示（`StatusBadge success / danger`）；来源为业务单据的凭证只读并可下钻；滚动凭证显示「包含 N 张单据」可展开。
 
 ### 范式 G · 小程序页（`pages/login`、`pages/dashboard`）
-- 组件用 uni-app 原生 + 自绘，视觉 Token **值**与 Web 端一致（`miniapp/src/styles/tokens.scss`）；首页四个数字卡 2×2 排列 + 待办数；P1 小程序只做登录与查看，不承载业务操作。
+- 组件用 uni-app 原生 + 自绘，视觉 Token **值**与 Web 端一致（`miniapp/src/styles/tokens.scss`）；工作台四个数字卡 2×2 排列 + 待办数；P1 小程序只做登录与查看，不承载业务操作。
 
 ---
 
@@ -421,7 +421,7 @@ export function useSalesOrders(params: SalesOrderListParams) {
 
 - `staleTime` 默认 0（财务数据要求新鲜）；客户、商品、科目等主数据可设 5 分钟。
 - **变更**——`api/mutations.ts` 导出 `useXxx` Hook；成功后 `invalidateQueries` 失效相关键。乐观更新**只用于状态翻转**（审核、复核、作废）且必须带 ETag（`useOptimisticMutation`）；`409` 冲突时回滚并提示「单据已被他人修改」。
-- **租户 / 账套切换**——`queryClient.clear()` 后重取并回到首页；缓存键含 `tenantId` 是第二道保险。
+- **租户 / 账套切换**——`queryClient.clear()` 后重取并回到工作台；缓存键含 `tenantId` 是第二道保险。
 - **Zustand**——`useSessionStore`（用户、权限点、套餐开关、当前租户 / 账套、`safeAuthAt`）与 `useUiStore`（主题、侧栏折叠、密度）；按域切片，selector 取值，禁止整 store 订阅。
 - **URL 状态**——列表页用 `useSearchParams`，经 zod schema 解析（非法值回落默认）；筛选改变用 `replace`（不堆历史），下钻与跳转用 `navigate`（可返回）。
 - **API 客户端**——`shared/api/client.ts` 由 `openapi-fetch` 创建，统一附加 `Authorization` 与 `If-Match`（ETag）、解包信封；`401` 自动刷新令牌后重试一次（Web 经 httpOnly cookie 刷新，多标签页用 Web Locks 串行化），仍失败回 `/login?returnTo=`；`403` → 无权限；`409` → 版本冲突；`422` → 字段错误映射回表单。组件不得直接调用 `fetch`（规则 `no-direct-fetch`）。
@@ -497,7 +497,7 @@ export const salesRoutes: RouteObject[] = [{
 - `BillLineGrid` / `MoneyInput`：单据明细可编辑网格（含合计行、幽灵输入、行校验）与金额输入。
 - `EntityPicker` / `AccountPicker` / `PeriodPicker`：三个领域选择器。
 - `StepWizard` / `SafeAuthDialog` / `WriteoffDialog` / `ImportWizard` / `PrintPreviewDialog` / `DrillDownLink` / `RouteErrorBoundary`：向导与关键交互。
-- `KpiCard` / `TodoList` / `EmptyState` / `BatchActionBar` / `ColumnSettings`：首页与列表的展示件。
+- `KpiCard` / `TodoList` / `EmptyState` / `BatchActionBar` / `ColumnSettings`：工作台与列表的展示件。
 - `BillOverviewBar` / `FormSection` / `SplitPanel` / `TreePanel` / `DateRangePicker`：页面骨架件。
 - `StatementTable` / `VoucherEntryGrid`：报表表与凭证分录网格（`BillLineGrid` 变体：借贷两列 + 平衡指示）。
 - `TreePanel` **自建**（Radix 无树原语，不引入树组件库）：必须实现 ARIA treeview——`role="tree"` / `treeitem`、`aria-level` / `aria-expanded` / `aria-selected`、方向键 + Home / End + 字母跳转、roving tabindex；可选 `checkable` 的父子级联与半选；P1 不做拖拽与虚拟化，对外接口（`items` 进、`selectedId` / `checkedIds` 出）保持稳定以便日后换 React Aria `Tree`。逐页用途见 `docs/ui-ux/system-pages.md §11`。
@@ -507,7 +507,7 @@ export const salesRoutes: RouteObject[] = [{
 ### 8.3 ESLint 静态门禁
 在 `packages/eslint-plugin-erp` 维护三条自定义规则（Web 的 TSX 与小程序的 `.vue` 双端实现，同一规则名与报错文案），由 `./scripts/check.sh` 执行；小程序没有 Tailwind，「禁止裸色值」改由 stylelint 内置 `color-no-hex`（允许变量）承担，不再为此造 ESLint 规则：
 - `no-page-heading`（`error`）：禁止 `features/**/pages` 的 JSX 中出现 `<h1>`–`<h6>`。
-- `no-raw-color-class`（初期 `warn`，全量迁移后升 `error`）：禁止在 `features/**` 与 `shared/components/patterns/**` 的 `className`（含 `cn()` 入参）中直接书写 `gray-*`、`zinc-*`、`violet-*`、`purple-*`、`teal-*` 等调色板类名或任意 Hex 颜色（`#[0-9a-fA-F]{3,8}`），强制使用语义 Token 或 `StatusBadge`；深色模式映射表（§2.3）中的 `emerald-*` / `blue-*` / `amber-*` / `rose-*` / `slate-*` 仅允许出现在 `shared/components/ui/badge.tsx` 的变体定义内，为白名单文件。
+- `no-raw-color-class`（`error`；本项目为绿地、无存量代码，M0 起即生效）：禁止在 `features/**` 与 `shared/components/patterns/**` 的 `className`（含 `cn()` 入参）中直接书写 `gray-*`、`zinc-*`、`violet-*`、`purple-*`、`teal-*` 等调色板类名或任意 Hex 颜色（`#[0-9a-fA-F]{3,8}`），强制使用语义 Token 或 `StatusBadge`；深色模式映射表（§2.3）中的 `emerald-*` / `blue-*` / `amber-*` / `rose-*` / `slate-*` 仅允许出现在 `shared/components/ui/badge.tsx` 的变体定义内，为白名单文件。
 - `no-direct-fetch`（`error`）：禁止直接调用 `fetch` / `axios` / `XMLHttpRequest`（小程序侧为 `uni.request` / `uni.uploadFile`），只能经 `shared/api` 客户端。
 
 同时启用 `eslint-plugin-react-hooks` 与内置 `no-restricted-imports`（守护 §7.1 的依赖方向）。
@@ -544,7 +544,7 @@ export const salesRoutes: RouteObject[] = [{
 - **我要写可下钻的数字**：用 `<DrillDownLink />`（虚线下划线，Hover 主色）；不可下钻的数字不加下划线。
 - **我要写表格行删除按钮**：`variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"`。
 - **我要写无权限 / 状态不允许**：权限缺失 → 不渲染；状态不允许 → 禁用 + Tooltip 原因。
-- **我要写图表**：用 shadcn `ChartContainer` + Recharts，序列颜色写 `var(--chart-1)`–`var(--chart-5)`；不要 ECharts、不要库默认色板；法定报表不做图。
+- **我要写图表**：用 shadcn `ChartContainer` + Recharts，序列颜色写 `var(--chart-1)`–`var(--chart-5)`；不要 ECharts、不要库默认色板；三大报表不做图。
 
 **工程**
 - **我要取服务端数据**：`useQuery` + feature `api/queries.ts`，缓存键含 `tenantId`；不要 `useEffect` + `fetch`。
