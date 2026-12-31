@@ -4,11 +4,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | Dev Landing V1.0（草案） |
+| 文档版本 | Dev Landing V1.0 |
 | 编制日期 | 2026-12-31 |
-| 依据文档 | `plan.md` V0.11（决策 D1–D17、P1 细节决策 Q1–Q35） |
+| 依据文档 | `plan.md` V0.13（决策 D1–D17、P1 细节决策 Q1–Q35） |
 | 复用来源 | 无。全新工程，不复用任何既有 shell 或脚手架 |
-| 文档状态 | 草案。待 grilling 挑战技术选型、模块 seam 与 M0 验证项后定稿 |
+| 文档状态 | 已确认（2026-12-31，经 grilling 12 项决策，见 §2.7）；M0 的 S1–S9 结论回写本文对应章节 |
 
 **范围声明**：产品语义一律以 `plan.md` 为准，本文只以 `plan §x.y` 引用，不复述、不改写。本文只回答五件事——用什么建、代码放哪、边界怎么守、按什么顺序建、怎样算完成。
 
@@ -26,7 +26,7 @@
 
 | 做 | 不做（首期） |
 |---|---|
-| 平台底座：租户、用户、成员、角色权限、数据范围、审批流、消息、附件、审计、套餐开关与用量限额、自定义字段、固定打印模板（plan §6.1、§6.7、§6.8） | 出纳、资产、薪酬、费控、开票、纳税（P2，plan §13） |
+| 平台底座：租户、用户、成员、角色权限、数据范围、审批流、消息、附件、审计、套餐开关与用量限额、自定义字段、固定打印模板（plan §6.1、§6.7、§6.8）；登录——P1 仅账号密码，短信与微信登录只保留适配器接口与桩（plan §11） | 出纳、资产、薪酬、费控、开票、纳税（P2，plan §13）；短信验证码登录与微信登录的真实接入（P2） |
 | 主数据（plan §6.2）；单据引擎（plan §6.3）；供应链核心——采购 / 销售 / 库存（plan §7.1 的 P1 列）；应收应付与信用（plan §7.2 的 P1 列） | 成本深化、多公司合并、客户经营、分析与看板、自定义中心、开放平台（P3） |
 | 账务：科目与辅助核算、滚动凭证与日终定稿、凭证复核、科目余额表、期末与跨年结转、结账检查、账簿、三大报表（plan §6.4、§6.6、§7.3 的 P1 列） | 生产、订货商城、零售 / POS、电商、多语言（P4） |
 | 凭证引擎（plan §6.4）；成本——移动加权、月末一次加权（plan §6.5）；经营报表与极简首页（plan Q34） | 小程序业务页面：首期只搭工程骨架，审批与报销页面 P2 起 |
@@ -158,6 +158,8 @@ flowchart LR
 | 接入 | SLB + Nginx 1.27（容器） | TLS 终止、静态资源、`/api` 反代 |
 | 容器 | Docker Engine 24+；镜像仓库 ACR | 镜像 tag 一律用 git SHA，禁止 `latest` |
 | CI | GitHub Actions（远端即 GitHub） | 只调用 `./scripts/check.sh`，与本地完全一致 |
+| 日志 | 阿里云 SLS（日志服务） | 应用只写 stdout；采集在基础设施层，不进代码（§8.10） |
+| 指标 | Prometheus + Grafana（首期 ECS 自建） | P2 后可换托管；告警规则进 Grafana |
 
 ### 2.6 工程工具
 
@@ -176,7 +178,7 @@ flowchart LR
 
 | 备选 | 结论 | 原因 |
 |---|---|---|
-| Spring Boot 4.x | **Spring Boot 3.5.x**（用户决策） | 团队熟悉、生态最成熟。代价：3.5 为 3.x 末版，开源支持 2026 年中结束——接受该风险，M2 前评估升级 4.x（Spring Security 7、Modulith 2、MyBatis-Plus Boot 4 starter），见 §14 R1 |
+| Spring Boot 4.x | **Spring Boot 3.5.x**（用户决策，曾拟改 4.x 后撤回） | 团队熟悉、生态最成熟。代价：3.5 为 3.x 末版，开源支持 2026 年中结束——**不购商业支持**，靠每次构建的依赖漏洞扫描；M2 前评估升级 4.x（Spring Security 7、Modulith 2、MyBatis-Plus Boot 4 starter），见 §14 R1 |
 | Sa-Token | Spring Security（plan D14） | 官方维护、Argon2 与 OAuth2 完整；强制下线等四项自建 |
 | MySQL | PostgreSQL（plan D13） | RLS 是多租户隔离的数据库层兜底 |
 | JPA / Spring Data JPA | MyBatis-Plus | 报表 SQL 需完全可控；多租户与数据范围拦截器现成 |
@@ -187,6 +189,18 @@ flowchart LR
 | React | Vue 3 | plan D12；表格表单型应用，组件生态成熟 |
 | 原生 App | uni-app 小程序（plan D10） | 微信生态免安装 |
 | EasyExcel（已停更） | FastExcel | 原作者维护的继任分支，API 兼容 |
+| P1 接入短信与微信登录 | P1 仅账号密码登录；短信与微信登录只保留适配器接口与桩（plan §11，用户决策） | P1 不依赖任何外部服务即可上线；短信与微信登录随适配器在 P2 实装 |
+| M1.4 验证小程序微信登录链路 | 小程序最小实现：账号密码登录 + 极简首页；微信登录只留接口，不真实接入、不验证链路（用户决策） | 与上一行一致，P1 不依赖外部服务；微信登录链路随适配器在 P2 实装并验证 |
+| 数据库与日志时间用 UTC，仅展示层转北京时区 | 全系统固定 `Asia/Shanghai`——含数据库会话时区、JVM 默认时区、日志时间戳（用户决策） | 单一时区市场，运维与排查无需换算；北京无夏令时，恒为 +08:00 无歧义；多时区需求留待 P4 国际化 |
+| `bigint` 自增主键 | ULID `varchar(26)`（grilling Q2 确认） | 应用侧生成、无中心分配、迁移与合并友好；代价是索引比 8 字节整数宽，在目标数据量下可接受 |
+| 金额以 JSON number 传输 | 十进制字符串传输（grilling Q2 确认） | JS 浮点会让金额失真；字符串是唯一无歧义的传输方式 |
+| 自建 outbox 表 + 轮询 | Spring Modulith 事件发布注册表（grilling Q2 确认） | 与模块边界校验同一框架，持久化 + 至少一次投递 + 完成跟踪现成 |
+| 首期即按年分区 | 首期不分区，设阈值触发（grilling Q3 确认） | 目标数据量不分区完全撑得住；分区带来主键与外键约束、维护负担 |
+| 长效 access token（30 天） | access 30 min + refresh 30 天轮换（grilling Q5 确认） | 缩小泄露窗口；小程序与 Web 免频繁登录 |
+| 仅用 Redisson 队列承载异步任务 | PostgreSQL `job` 表为真相，Redisson 只做唤醒（grilling Q6 确认） | Redis 故障不丢任务；界面状态有据可查 |
+| 应用启动时自动迁移 | 生产禁用启动迁移，部署流程独立执行（grilling Q7 确认） | 消除多实例启动时的迁移竞争；迁移失败不影响在跑实例 |
+| E2E 跑真实 staging / 每夜 | CI 内 Compose 栈，每次主干构建（grilling Q8 确认） | 不依赖云环境、反馈快；staging 留给人工验收与压测 |
+| Loki 自建日志 | 阿里云 SLS + Prometheus / Grafana（grilling Q9 确认） | SLS 开箱即用并与等保审计对接；代码只写 stdout，不破坏云中立 |
 
 ---
 
@@ -232,7 +246,7 @@ flowchart TB
 | 端口暴露 | 公网只开 SLB 的 80 / 443；应用 8080、数据库 5432、Redis 6379、actuator 端口一律不对公网；worker 无入口端口 |
 | 反向代理 | Nginx 承载 `web/` 静态资源；`/api/v1/**`、`/open/v1/**` 反代到 web 实例；`/actuator/**` 只允许本机与健康检查来源 |
 | 双端点 | 对象存储走预签名 URL：浏览器 / 小程序凭预签名 URL **直传** OSS，不经过应用；下载同理，15 分钟过期；应用只签发与登记哈希 |
-| 小程序 | 微信要求 HTTPS 与已备案域名，统一走 SLB 域名；`code2session` 由应用服务端调用微信接口 |
+| 小程序 | 微信要求 HTTPS 与已备案域名，统一走 SLB 域名；P1 以账号密码登录，微信登录（`code2session`）随适配器在 P2 接入 |
 | 配置与密钥 | 全部经环境变量注入（§5.4）；生产由云 Secret Manager 渲染为 `.env`，不入仓库 |
 | 可观测 | 每实例暴露 `/actuator/prometheus` 与 `/actuator/health`；日志以 JSON 写到标准输出，由日志服务采集 |
 
@@ -256,13 +270,13 @@ flowchart TB
 │   └── Dockerfile  nginx.conf
 ├── miniapp/                   # uni-app 小程序（不上传镜像，产物上传微信）
 ├── deploy/
-│   ├── compose/               # docker-compose.dev.yml（本地 PG/Redis/MinIO）、docker-compose.prod.yml、.env.example
+│   ├── compose/               # docker-compose.dev.yml（本地 PG/Redis/MinIO）、docker-compose.e2e.yml（CI 内完整栈）、docker-compose.prod.yml、.env.example
 │   └── k8s/                   # P2 后迁 K8s 时的 manifests（预留目录，首期为空）
 ├── docs/
 │   ├── api/                   # OpenAPI JSON（admin / open 分组），CI 校验与代码一致
 │   └── ops/                   # 备份恢复、升级、回滚、告警 runbook
 ├── scripts/
-│   ├── lib.sh  check.sh  dev-infra.sh  dev-server.sh  dev-web.sh  gen-api-types.sh  migrate.sh
+│   ├── lib.sh  check.sh  dev-infra.sh  dev-server.sh  dev-web.sh  gen-api-types.sh  migrate.sh  e2e.sh
 └── .github/workflows/ci.yml   # 只调用 ./scripts/check.sh
 ```
 
@@ -323,7 +337,7 @@ flowchart TB
 backend/
 ├── pom.xml                                   # erp-parent：dependencyManagement、插件管理、统一版本
 ├── platform/                                 # OPEN 模块
-│   └── src/main/java/com/acme/erp/platform/
+│   └── src/main/java/com/manage/erp/platform/
 │       ├── package-info.java                 # @ApplicationModule（OPEN，无 allowedDependencies 限制）
 │       ├── tenancy/      TenantContext · TenantLineHandler · RlsTransactionSynchronization
 │       ├── security/     TokenVersionFilter · SafeAuth（二级认证）· 路径匹配常量
@@ -331,7 +345,7 @@ backend/
 │       ├── audit/  message/  attachment/  approval/  print/  quota/  customfield/  job/  events/
 │       └── internal/                        # 实现细节，业务模块不可引用
 ├── masterdata/
-│   └── src/main/java/com/acme/erp/masterdata/
+│   └── src/main/java/com/manage/erp/masterdata/
 │       ├── package-info.java                 # allowedDependencies = {"platform"}
 │       ├── AccountSetService.java  ItemService.java  CustomerService.java  ...   # 根包 = 公共 API
 │       ├── dto/                              # 公共 record（@NamedInterface）
@@ -347,18 +361,18 @@ backend/
 └── app/
     ├── pom.xml                               # 依赖全部模块；打包为可执行 jar
     └── src/
-        ├── main/java/com/acme/erp/app/
+        ├── main/java/com/manage/erp/app/
         │   ├── ErpApplication.java
         │   ├── config/                       # SecurityFilterChain · MybatisPlusInterceptor · Jackson · OpenAPI 分组
         │   └── job/                          # @Scheduled 入口（仅 APP_ROLE=worker 时生效），薄封装
         ├── main/resources/
         │   ├── application.yml  application-web.yml  application-worker.yml
         │   └── db/migration/                 # Flyway，全仓库唯一迁移目录
-        └── test/java/com/acme/erp/app/
+        └── test/java/com/manage/erp/app/
             └── ModuleStructureTest.java      # ApplicationModules.verify()
 ```
 
-> `com.acme.erp` 为占位 groupId，M0 替换为正式命名；全部模块与包名一次性改齐。
+> groupId `com.manage.erp`，根包 `com.manage.erp`（用户决策）；全部模块与包名一次性对齐，建仓后不再更改。
 
 ### 5.3 模块内部约定
 
@@ -371,7 +385,7 @@ backend/
 | 根包 | 只放 Service 接口、`record` DTO、事件 `record`、常量；禁止实现类 |
 | 事件 | 一律 `record`，字段含 `tenantId`、`eventId`（ULID）、`occurredAt`；消费者必须幂等 |
 | 金额 | 统一经 `Money` 工具：`scale` 取自账套本位币精度，`RoundingMode.HALF_UP`；禁止 `double` / `float` 参与金额运算 |
-| 时间 | 数据库与领域用 `Instant` / `LocalDate`；业务日期用 `LocalDate`；禁止 `java.util.Date` |
+| 时间 | 数据库与领域用 `Instant` / `LocalDate`；业务日期用 `LocalDate`；JVM 默认时区固定 `Asia/Shanghai`；禁止 `java.util.Date` |
 | 注入 | 构造器注入 + `final` 字段；禁止字段注入 |
 | 日志 | SLF4J；禁止 `System.out`；禁止打印整对象；金额与个人信息不打日志 |
 | MDC | 每个请求与任务携带 `traceId`、`tenantId`、`userId`、`billId`（有则带）；异步与定时任务用 `TaskDecorator` 复制 |
@@ -393,9 +407,9 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_MAX:20}
       minimum-idle: ${DB_POOL_MIN:2}
-      connection-init-sql: SET TIME ZONE 'UTC'
+      connection-init-sql: SET TIME ZONE 'Asia/Shanghai'
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}          # 生产 profile 置 false：迁移由部署流程独立执行（§5.5）
     locations: classpath:db/migration
     out-of-order: false
   batch.jdbc.initialize-schema: never
@@ -419,9 +433,11 @@ app:
     jwt.issuer: ${JWT_ISSUER:erp}
     jwt.public-key: ${JWT_PUBLIC_KEY_PEM}
     jwt.private-key: ${JWT_PRIVATE_KEY_PEM}
-    jwt.ttl: ${JWT_TTL:2h}
+    jwt.access-ttl: ${JWT_ACCESS_TTL:30m}
+    jwt.refresh-ttl: ${JWT_REFRESH_TTL:30d}
     safe-auth.ttl: ${SAFE_AUTH_TTL:5m}
     login.max-failures: ${LOGIN_MAX_FAILURES:10}
+  queue.max-retries: ${QUEUE_MAX_RETRIES:5}   # 异步任务重试上限，超过进入 dead
   quota.defaults: ${QUOTA_DEFAULTS:{"attachmentMb":512,"smsPerMonth":100,"ocrPerMonth":500,"exportsPerDay":50}}
   storage:
     endpoint: ${OSS_ENDPOINT}
@@ -445,14 +461,14 @@ app:
 |---|---|
 | 主键 | `varchar(26)` ULID，应用侧生成（`Ids.next()`），按时间有序、无中心分配、迁移友好 |
 | 租户列 | 所有业务表含 `tenant_id varchar(26) not null`；所有索引（含唯一约束）以 `tenant_id` 为首列；RLS 策略按 `app.tenant_id` 过滤（plan §6.1） |
-| 时间 | `timestamptz`，数据库连接固定 UTC；`created_at` / `updated_at` 由 MetaObjectHandler 填充；业务日期用 `date` |
+| 时间 | 全系统固定 `Asia/Shanghai`（无夏令时，恒为 +08:00）：`timestamptz` 列 + 数据库会话时区 `Asia/Shanghai` + JVM 默认时区 `Asia/Shanghai`；`created_at` / `updated_at` 由 MetaObjectHandler 填充；业务日期用 `date`，按北京日期 |
 | 金额 / 数量 | `numeric(18,4)`；税率 `numeric(9,6)` |
 | JSON 列 | `jsonb`，只用于：自定义字段 `custom_fields`、辅助核算维度、规则定义、审批节点定义；热查询字段不进 JSONB，单独成列并建索引；需要按 JSONB 内字段过滤时建表达式索引或生成列 |
 | 乐观锁 | 可变聚合（单据、规则、主数据）含 `version int not null default 0`；`@Version`；API 以 `ETag` / `If-Match` 暴露 |
 | 不可变版本表 | 科目模板、税率表、凭证规则发布版本、套餐定义：只追加，不更新、不删除；以 `valid_from` / `valid_to` 表达生效期 |
 | 审计 | 业务表统一含 `created_by` / `updated_by`；`audit_log` 只追加，按年分区 |
-| 分区 | `bill_line`、`inventory_txn`、`voucher_entry`、`audit_log` 按业务日期 / 创建时间做 RANGE 年分区；主键含分区列 `(id, <partition_col>)`；分区表不建跨分区外键，由应用层保证 |
-| 迁移 | Flyway，文件名 `V{yyyyMMddHHmm}__{slug}.sql`（时间戳版本，避免并行分支冲突）；**已执行文件不可修改**，只能追加；`out-of-order=false`；重复性数据（科目模板等）用 `R__*.sql`；启动时自动迁移，但多实例部署由 `scripts/migrate.sh` 先单独跑一次迁移，再滚动启动实例 |
+| 分区 | **首期不分区**（用户决策，grilling Q3）。阈值：`bill_line`、`inventory_txn`、`voucher_entry`、`audit_log` 中任一表超过 5,000 万行或 20 GB 时，再按创建时间做 RANGE 年分区；届时以"新建分区父表 + 分批迁移"改造，ULID 的时间有序性支持按范围批量迁移；见 §14 R11 |
+| 迁移 | Flyway，文件名 `V{yyyyMMddHHmm}__{slug}.sql`（时间戳版本，避免并行分支冲突）；**已执行文件不可修改**，只能追加；`out-of-order=false`；重复性数据（科目模板等）用 `R__*.sql`。本地开发启动时自动迁移；**生产禁用启动迁移**（`prod` profile `FLYWAY_ENABLED=false`），由部署流程中的一次性容器执行 `flyway migrate`，成功后才滚动发布（用户决策，grilling Q7） |
 | 字符集 | `UTF8`，排序规则 `C`（性能），需要语言排序的字段另设 `collate "zh_CN"` |
 
 ---
@@ -494,7 +510,7 @@ web/src/
 | 金额展示 | API 金额为十进制字符串，前端用 `decimal.js` 格式化，不经 `Number()` |
 | 国际化 | 首期仅 zh-CN，文案集中到 `shared/config/messages.ts`，为 P4 多语言留口 |
 
-`miniapp/` 与 `web/` 同构（`app / shared / features`），首期只含 `auth` 与 `dashboard` 两个 feature 的最小实现。
+`miniapp/` 与 `web/` 同构（`app / shared / features`），首期只含 `auth` 与 `dashboard` 两个 feature 的最小实现；登录为账号密码，微信登录只保留接口与桩。
 
 ---
 
@@ -506,6 +522,7 @@ web/src/
 |---|---|
 | 启动 | `APP_ROLE=worker` + `--spring.profiles.active=worker`：无 Web 服务器、不注册到负载均衡、不暴露端口 |
 | 内容 | `app/job/` 下全部 `@Scheduled` 入口；Spring Batch 作业；Redisson 队列消费者。Spring Batch 元数据表（`BATCH_*`）由 Flyway 迁移引入（复制官方 `schema-postgresql.sql`），`initialize-schema=never` |
+| 队列真相 | 异步任务（导入导出、识别、对账）的真相在 PostgreSQL `job` 表——状态机 `queued → running → succeeded / failed → dead`，记录重试次数（上限 `app.queue.max-retries`）；Redisson 只负责唤醒与延迟投递，不是真相来源；worker 启动时扫描 `job` 表补回 `queued` 与超时的 `running` 任务；`job_run` 只记录定时任务（用户决策，grilling Q6，详见 §8.11） |
 | 契约 | 与 web 实例共享同一 jar、同一配置骨架、同一数据库；任务体只调用各模块根包 Service，不复制业务逻辑 |
 | 多实例 | 首期 1 个 worker；扩到多实例时由 ShedLock（定时）与 Redisson 队列（异步）保证不重复执行 |
 | 内存 | `-XX:MaxRAMPercentage=75`；Spring Batch 读写 chunk 固定 1000 行；导入文件上限 50 MB（plan §5.4） |
@@ -528,8 +545,8 @@ web/src/
 
 ### 8.3 滚动凭证与日终定稿
 
-- 合并键 `merge_key = account_set_id + biz_date + bill_type + partner_id`；`accounting` 收到事件后 `pg_advisory_xact_lock(hashtext(merge_key))`，然后 upsert 当日滚动凭证并追加分录。
-- `VoucherFinalizeJob`（每日 00:30）扫描"存在未定稿滚动凭证且业务日期早于今天"的全部账套，置为已定稿；同时兜底扫描更早日期——这是补齐式扫描，停机漏跑自然追上。
+- 合并键 `merge_key = account_set_id + biz_date + bill_type + partner_id`（“当日”= 北京日期）；`accounting` 收到事件后 `pg_advisory_xact_lock(hashtext(merge_key))`，然后 upsert 当日滚动凭证并追加分录。
+- `VoucherFinalizeJob`（每日 00:30 北京时间）扫描"存在未定稿滚动凭证且业务日期早于今天"的全部账套，置为已定稿；同时兜底扫描更早日期——这是补齐式扫描，停机漏跑自然追上。
 - 反审核：凭证未复核 → 删除该单据对应的分录行并重算凭证余额；已复核 → 生成只含该单据金额的红冲分录；已结账 → 拒绝（plan Q3、Q19）。
 
 ### 8.4 科目余额固化与报表取数
@@ -548,12 +565,14 @@ web/src/
 
 ### 8.6 外部适配器（P2 实装，首期定义契约）
 
-`platform.events` 旁的 `platform.adapters` 定义 `ExternalAdapter<Req, Res>`（kind、capabilities、invoke）；实现类按 `kind` 注册为 bean；调用前校验租户用量限额；失败指数退避（1 / 4 / 16 min，最多 5 次）后转人工；外部不可用时核心记账链路不受影响。P1 无真实适配器，但契约、注册表、限额校验与 WireMock 测试基座在 M0 建立。
+`platform.events` 旁的 `platform.adapters` 定义 `ExternalAdapter<Req, Res>`（kind、capabilities、invoke）；实现类按 `kind` 注册为 bean；调用前校验租户用量限额；失败指数退避（1 / 4 / 16 min，最多 5 次）后转人工；外部不可用时核心记账链路不受影响。P1 无真实适配器：短信与微信登录适配器只保留接口与 WireMock 桩（plan §11），契约、注册表、限额校验与测试基座在 M0 建立，真实接入在 P2。
 
 ### 8.7 认证与会话
 
+- P1 登录方式只有账号密码（一个 `AuthenticationProvider`）；短信验证码登录与微信登录的 `AuthenticationProvider` 及对应适配器只定义接口，P2 实装。租户注册与邀请成员不依赖短信——激活链接由管理员复制转交。
 - JWT 自签发（RS256，密钥对由环境变量注入），资源服务器校验；claim：`sub`、`tid`（租户）、`org`、`ver`（令牌版本）、`authorities`。
 - `TokenVersionFilter` 在 `BearerTokenAuthenticationFilter` 之后比对 `user.token_version`（Redis 缓存，变更即失效）。
+- 令牌生命周期（用户决策，grilling Q5）：access JWT 30 min + refresh token 30 天；refresh token 以哈希存 Redis，每次刷新即轮换（旧 token 立即失效），并随 `user.token_version` 一同失效；小程序与 Web 同一套。小程序端 refresh token 存本地存储（`uni.setStorageSync`），access token 只存内存。
 - 二级认证：敏感操作要求 `X-Safe-Token`（重新输入密码或验证码换取，Redis 存 5 min），`@PreAuthorize("… and @safeAuth.verified()")`。
 - 登录失败限速：Redis 计数 `(account, ip)`，超限 429。
 
@@ -567,9 +586,17 @@ web/src/
 
 ### 8.10 可观测性
 
-- JSON 日志（logstash-logback-encoder），字段含 MDC；`traceId` 取自 `X-Request-ID` 或自动生成并回写响应头。
+- JSON 日志（logstash-logback-encoder），字段含 MDC；时间戳为北京时间（ISO-8601，`+08:00`）；`traceId` 取自 `X-Request-ID` 或自动生成并回写响应头。
 - 指标：`erp_bill_approved{type}`、`erp_voucher_generated{type}`、`erp_report_seconds{name}`、`erp_rls_denied_total`、`erp_job_run{job,result}`、`erp_event_lag_seconds`。
 - 告警：错误率、任务失败、事件积压、RLS 拒绝突增、报表 P95 超阈值。
+- 日志与指标的落地（用户决策，grilling Q9）：应用只写 stdout，生产由阿里云 SLS 采集——这是基础设施层选择，换云只换采集端，代码不依赖云厂商；等保审计日志直接对接 SLS。指标用 Prometheus + Grafana 首期自建在 ECS，告警规则进 Grafana。
+
+### 8.11 异步任务的可靠队列
+
+- **真相在 PostgreSQL**（用户决策，grilling Q6）：导入导出、识别、对账等用户触发的异步任务先写 `job`（`queued`），再向 Redisson 投递一条"唤醒"消息；worker 收到唤醒后从 `job` 表领取（`queued → running`，乐观锁防止重复领取）。
+- **丢失兜底**：Redis 丢消息不影响任务——worker 启动时扫描 `queued`，并由定时任务每 5 分钟补扫长时间未被领取的 `queued` 与超时的 `running`（超时阈值按任务类型配置）。
+- **重试**：失败按指数退避重试，超过 `app.queue.max-retries`（默认 5）置为 `dead` 并告警，可人工重放。
+- **场景**：用户上传 5,000 行商品导入时 Redis 故障——任务仍在 `job` 表，恢复后被补扫领取；界面状态来自 `job` 表，不会出现永远"处理中"。
 
 ---
 
@@ -584,8 +611,9 @@ web/src/
 | 分页 | 请求 `page=0&size=20&sort=createdAt,desc`（零基）；响应 `{ "items": […], "total": 123, "page": 0, "size": 20 }`；单页上限 200 |
 | 乐观并发 | 可变资源的 GET 返回 `ETag: "<version>"`；PUT / PATCH 必须带 `If-Match`，不匹配返回 409 并附最新版本 |
 | 幂等 | 创建类 POST 支持 `Idempotency-Key`，24 h 内重复请求返回首次结果 |
-| 时间与金额 | 时间 ISO-8601 带偏移（`2026-12-31T10:00:00+08:00`），日期 `2026-12-31`；金额与数量为十进制**字符串**（`"amount": "1234.50"`）；ID 为字符串 |
+| 时间与金额 | 时间 ISO-8601 固定偏移 `+08:00`（`2026-12-31T10:00:00+08:00`），日期 `2026-12-31`；金额与数量为十进制**字符串**（`"amount": "1234.50"`）；ID 为字符串 |
 | 二级认证 | 敏感操作需 `X-Safe-Token` 头 |
+| 认证端点 | `POST /api/v1/auth/login` 返回 access + refresh；`POST /api/v1/auth/refresh` 轮换 refresh；`POST /api/v1/auth/logout` 递增令牌版本 |
 | OpenAPI | springdoc 按 `admin` / `open` 分组导出至 `docs/api/openapi-{group}.json`；CI 校验与代码一致 |
 
 ---
@@ -622,12 +650,13 @@ web/src/
 | 环境 | 编排 | 说明 |
 |---|---|---|
 | 开发 | `deploy/compose/docker-compose.dev.yml` | 只起 PostgreSQL 17、Valkey、MinIO；应用在本机运行 |
-| 生产（首期） | `deploy/compose/docker-compose.prod.yml` on ECS | `nginx` + `app-web ×2` + `app-worker ×1`；数据库、Redis、OSS 用阿里云托管；`.env` 由 Secret Manager 渲染 |
+| 生产（首期） | `deploy/compose/docker-compose.prod.yml` on ECS | `nginx` + `app-web ×2` + `app-worker ×1`；数据库、Redis、OSS 用阿里云托管；`.env` 由 Secret Manager 渲染；`FLYWAY_ENABLED=false` |
+| E2E（CI） | `deploy/compose/docker-compose.e2e.yml` | GitHub Actions 内起完整栈，每次运行全新数据库，不依赖阿里云 |
 | 生产（P2 后） | `deploy/k8s/` on ACK | 同一镜像、同一环境变量；增加 HPA、滚动发布、PodDisruptionBudget |
 
-**镜像**：`backend/Dockerfile` 多阶段——`maven:3.9-eclipse-temurin-21` 构建 → `eclipse-temurin:21-jre-jammy` 运行；JVM 参数 `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC`；非 root 用户。`web/Dockerfile`——`node:22-alpine` 构建 → `nginx:1.27-alpine` 运行。所有第三方镜像 tag 在 `deploy/compose/*.yml` 中固定到具体版本。
+**镜像**：`backend/Dockerfile` 多阶段——`maven:3.9-eclipse-temurin-21` 构建 → `eclipse-temurin:21-jre-jammy` 运行；JVM 参数 `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Shanghai`；非 root 用户。`web/Dockerfile`——`node:22-alpine` 构建 → `nginx:1.27-alpine` 运行。所有第三方镜像 tag 在 `deploy/compose/*.yml` 中固定到具体版本。
 
-**发布流程**：CI 构建并推送以 git SHA 为 tag 的镜像到 ACR → `scripts/migrate.sh` 单独跑一次 Flyway → `docker compose up -d` 滚动替换 web 实例 → 健康检查通过后替换 worker。
+**发布流程**：CI 构建并推送以 git SHA 为 tag 的镜像到 ACR → `scripts/migrate.sh` 以一次性容器单独跑 Flyway（应用实例不执行迁移）→ `docker compose up -d` 滚动替换 web 实例 → 健康检查通过后替换 worker。
 
 **数据库变更纪律**：迁移必须向后兼容（expand / contract：先加列与双写，再切读，最后删旧），保证新版本迁移后旧版本实例仍能运行，以支持零停机与回滚。
 
@@ -648,7 +677,7 @@ web/src/
 | 集成测试 | Spring Boot Test + Testcontainers（PostgreSQL / Valkey / MinIO） | 单据审核原子性、滚动凭证与定稿、部分红冲、结账全流程、RLS 双租户交叉、数据范围、令牌版本强制下线、ShedLock 去重 | 必跑（PR 跑核心子集，主干跑全量） |
 | 契约 | springdoc 导出 vs `docs/api/*.json`；WireMock | OpenAPI 漂移检测；适配器契约与重试 | 必跑 |
 | 前端 | Vitest + Vue Test Utils；ESLint 自定义规则 | composables、金额格式化、三条设计规则 | 必跑 |
-| E2E | Playwright | 注册 → 建账 → 采购 → 销售 → 结账 → 报表 主链路；每夜 | 主干必过 |
+| E2E | Playwright；环境为 GitHub Actions 内用 `docker-compose.e2e.yml` 起的完整栈（PostgreSQL / Valkey / MinIO / app / nginx），每次运行全新数据库，不依赖阿里云（用户决策，grilling Q8） | 注册 → 建账 → 采购 → 销售 → 结账 → 报表 主链路 | 每次主干构建必过；staging 只用于人工验收与压测 |
 | 压测 | k6 | 报表 P95 < 3 s @ 10 万行；单据审核吞吐 | M0 S7 与每个里程碑末 |
 | 安全 | osv-scanner、Trivy、gitleaks | 依赖漏洞、许可证清单、镜像扫描、密钥 | 必跑；高危 0 |
 
@@ -695,7 +724,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 
 ### M1.1 平台与主数据
 
-- **后端**：`platform` 全部能力；`masterdata` 全部实体与导入；科目模板（小企业会计准则默认、企业会计准则可选，plan Q8）；税率表（系统级、带生效期，plan Q23/Q30）；期初余额与试算平衡（plan Q35）。
+- **后端**：`platform` 全部能力，含账号密码登录与短信 / 微信登录适配器的接口和 WireMock 桩；`masterdata` 全部实体与导入；科目模板（小企业会计准则默认、企业会计准则可选，plan Q8）；税率表（系统级、带生效期，plan Q23/Q30）；期初余额与试算平衡（plan Q35）。
 - **前端**：登录 / 租户切换 / 二次验证；主数据全部页面；期初建账向导；系统管理（成员、角色、审批流配置、用量限额）。
 - **基础设施**：生产 Compose 骨架、Secret 注入、Prometheus 采集。
 - **交付物**：可注册、可建账、可录期初并试算平衡的空系统。
@@ -717,7 +746,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 
 ### M1.4 上线准备
 
-- **后端 / 基础设施**：小程序登录与首页；监控告警接入；备份恢复演练；等保二级测评与整改；灰度租户。
+- **后端 / 基础设施**：小程序最小实现——账号密码登录 + 极简首页四个数字；微信登录只保留适配器接口与 `code2session` 桩，不做真实接入、不在 M1 验证微信登录链路（用户决策）；监控告警接入；备份恢复演练；等保二级测评与整改；灰度租户。
 - **交付物**：生产环境首版。
 
 ### 后续技术预留
@@ -730,7 +759,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 
 | 编号 | 风险 | 影响 | 应对 |
 |---|---|---|---|
-| R1 | Spring Boot 3.5.x 开源支持已结束（2026 年中） | 后续安全补丁只能靠商业支持或自担 | 每次构建跑 osv-scanner；M2 前评估升级 4.x（Spring Security 7、Modulith 2、MyBatis-Plus Boot 4 starter）；S1 已把升级所需的隔离面（Security 配置集中在 `app/config`）固定下来 |
+| R1 | Spring Boot 3.5.x 开源支持已结束（2026 年中） | 后续安全补丁只能靠商业支持或自担 | 不购商业支持（用户决策）：每次构建跑 osv-scanner 并以高危 0 为门禁；M2 前评估升级 4.x（Spring Security 7、Modulith 2、MyBatis-Plus Boot 4 starter）；S1 已把升级所需的隔离面（Security 配置集中在 `app/config`）固定下来 |
 | R2 | 凭证规则引擎通用性不足 | 每个客户都要改代码 | S6 用 10 种单据验证；规则全部数据化；预置行业模板；规则配置带试算工具 |
 | R3 | 多租户越界 | 致命 | 拦截器 + RLS 双保险 + 失败关闭 + 双租户交叉测试 CI 必跑 + ArchUnit 兜底 |
 | R4 | 滚动凭证并发写冲突 | 重复或丢失分录 | 合并键上的 advisory lock；`(event_id)` 唯一约束；S3 / S6 验证 |
@@ -740,6 +769,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 | R8 | 外部对接变化（发票、支付、银企） | 功能中断 | 适配器抽象 + 多供应商可切换 + 外部不可用不影响核心记账 |
 | R9 | 存量数据迁移困难 | 客户上不了线 | M1.1 即交付 Excel 导入与试算平衡；竞品迁移工具 P2 |
 | R10 | 成本与手工账不一致 | 信任崩塌 | 三大报表与成本有对账与下钻；每日库存余额校验任务 |
+| R11 | 数据量增长超出预期，单表过大（首期不分区） | 查询与报表退化 | 监控四张大表的行数与体积；达到 5,000 万行 / 20 GB 阈值即启动分区改造（§5.5），ULID 时间有序支持分批迁移 |
 | L1 | **许可证：Redis** ≥ 7.4 为 RSAL / SSPL，Redis 8 为 AGPL | 自建 Redis 的许可风险 | 生产用云托管 Redis 兼容服务；自建 / 测试用 Valkey（BSD-3） |
 | L2 | **许可证：MinIO** 为 AGPL-3.0 | 若进入生产分发可能触发 AGPL 义务 | 仅限开发 / 测试；生产用阿里云 OSS（S3 兼容 API）；不修改、不分发 MinIO |
 | L3 | **许可证：XXL-Job** 为 GPL-3.0 | 若未来引入需法务确认 | 首期不引入；plan §6.11 升级路径已标注 GPL 与安全基线 |
