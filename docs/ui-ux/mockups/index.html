@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>小微企业 ERP · UI 示例图（晴空透亮 / 深空净夜）</title>
+<style>
+/* ===== Tokens：DESIGN.md §2（浅色 = Airy Daylight）===== */
+:root{
+  --background:oklch(1 0 0);--foreground:oklch(0.225 0.024 256);--card:oklch(1 0 0);--popover:oklch(1 0 0);
+  --sidebar:oklch(0.966 0.008 252);--sidebar-accent:oklch(1 0 0);--sidebar-accent-foreground:oklch(0.5 0.2 262);--sidebar-border:oklch(0.91 0.012 252 / 65%);
+  --primary:oklch(0.546 0.215 262.8);--primary-foreground:oklch(0.99 0.004 255);--primary-soft:oklch(0.955 0.025 256);
+  --secondary:oklch(0.962 0.009 252);--secondary-foreground:oklch(0.28 0.024 256);
+  --muted:oklch(0.965 0.007 252);--muted-foreground:oklch(0.515 0.022 254);--accent:oklch(0.955 0.012 254);
+  --border:oklch(0.915 0.011 252);--input:oklch(0.89 0.014 252);--ring:oklch(0.6 0.19 260);--destructive:oklch(0.577 0.22 25);
+  --status-success:oklch(0.5 0.14 156);--status-success-bg:oklch(0.962 0.035 156);
+  --status-info:oklch(0.5 0.18 255);--status-info-bg:oklch(0.955 0.03 255);
+  --status-warning:oklch(0.55 0.13 65);--status-warning-bg:oklch(0.965 0.05 85);
+  --status-danger:oklch(0.577 0.22 25);--status-danger-bg:oklch(0.96 0.03 25);
+  --status-neutral:var(--muted-foreground);--status-neutral-bg:var(--muted);
+  --chart-1:oklch(0.546 0.215 262.8);--chart-2:oklch(0.64 0.13 215);--chart-3:oklch(0.56 0.205 278);--chart-4:oklch(0.6 0.15 156);--chart-5:oklch(0.72 0.15 75);
+  --brand-mark-start:oklch(0.546 0.215 262.8);--brand-mark-end:oklch(0.56 0.205 278);
+  --shadow-surface:0 1px 2px rgb(15 23 42 / 4%),0 1px 3px rgb(15 23 42 / 3%);
+  --shadow-float:0 8px 28px -6px rgb(15 23 42 / 7%),0 2px 8px -2px rgb(37 99 235 / 5%);
+  --shadow-modal:0 20px 50px -12px rgb(15 23 42 / 14%),0 4px 16px -4px rgb(15 23 42 / 6%);
+}
+/* ===== Tokens：DESIGN.md §2.2（深色 = Deep Slate Night）===== */
+.dark{
+  --background:oklch(0.195 0.018 258);--foreground:oklch(0.955 0.008 252);--card:oklch(0.228 0.019 258);--popover:oklch(0.228 0.019 258);
+  --sidebar:oklch(0.165 0.016 258);--sidebar-accent:oklch(0.26 0.024 258);--sidebar-accent-foreground:oklch(0.8 0.1 262);--sidebar-border:oklch(0.95 0.015 255 / 8%);
+  --primary:oklch(0.64 0.195 258);--primary-foreground:oklch(0.98 0.005 255);--primary-soft:oklch(0.33 0.08 262);
+  --secondary:oklch(0.27 0.018 258);--secondary-foreground:oklch(0.9 0.01 252);
+  --muted:oklch(0.25 0.018 258);--muted-foreground:oklch(0.69 0.02 254);--accent:oklch(0.26 0.02 258);
+  --border:oklch(0.95 0.015 255 / 11%);--input:oklch(0.95 0.015 255 / 14%);--ring:oklch(0.7 0.16 260);--destructive:oklch(0.68 0.19 25);
+  --status-success:oklch(0.8 0.14 156);--status-success-bg:oklch(0.7 0.15 156 / 15%);
+  --status-info:oklch(0.8 0.1 255);--status-info-bg:oklch(0.65 0.15 255 / 15%);
+  --status-warning:oklch(0.82 0.13 80);--status-warning-bg:oklch(0.75 0.15 80 / 15%);
+  --status-danger:oklch(0.8 0.14 25);--status-danger-bg:oklch(0.65 0.2 25 / 15%);
+  --status-neutral:oklch(0.8 0.01 254);--status-neutral-bg:oklch(0.7 0.01 254 / 12%);
+  --chart-1:oklch(0.7 0.16 262);--chart-2:oklch(0.76 0.11 215);--chart-3:oklch(0.72 0.15 278);--chart-4:oklch(0.74 0.13 156);--chart-5:oklch(0.8 0.13 80);
+  --brand-mark-start:oklch(0.93 0.015 255);--brand-mark-end:oklch(0.86 0.035 278);
+  --shadow-surface:0 1px 2px rgb(0 0 0 / 20%),0 1px 3px rgb(0 0 0 / 15%);
+  --shadow-float:0 8px 28px -6px rgb(0 0 0 / 35%),0 2px 8px -2px rgb(0 0 0 / 20%);
+  --shadow-modal:0 20px 50px -12px rgb(0 0 0 / 50%),0 4px 16px -4px rgb(0 0 0 / 30%);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:color-mix(in oklch,var(--background) 70%,var(--muted))}
+body{font-family:'Inter Variable','Inter','PingFang SC','Hiragino Sans GB','HarmonyOS Sans SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.5;color:var(--foreground);-webkit-font-smoothing:antialiased;font-feature-settings:"cv02","cv03","cv04","cv11";--font-mono:'JetBrains Mono Variable',ui-monospace,'SFMono-Regular',Menlo,Consolas,'Microsoft YaHei',monospace}
+.i{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.sm{width:14px;height:14px}.i.xs{width:12px;height:12px}
+.num{font-variant-numeric:tabular-nums}.mono{font-family:var(--font-mono);font-size:13px}
+.r{text-align:right}
+.screen{display:none;position:relative;width:1440px;height:900px;margin:0 auto;overflow:hidden;background:var(--background)}
+.screen.active{display:block}
+
+/* ===== 壳层：DESIGN.md §5.1 ===== */
+.app{display:flex;width:1440px;height:900px;background:var(--background)}
+.sidebar{width:208px;flex:none;background:var(--sidebar);border-right:1px solid color-mix(in oklch,var(--sidebar-border) 55%,transparent);display:flex;flex-direction:column;padding:8px}
+.brand{height:40px;display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:6px;font-weight:600;letter-spacing:-.01em}
+.brand-mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--brand-mark-start),var(--brand-mark-end));flex:none}
+.brand small{display:block;font-size:11px;font-weight:500;color:var(--muted-foreground);line-height:1.2}
+.tenant{height:32px;margin:0 0 6px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border-radius:10px;background:var(--sidebar-accent);color:var(--foreground);box-shadow:var(--shadow-surface);font-size:13px;font-weight:500}
+.tenant .i{margin-left:auto;color:var(--muted-foreground)}
+.nav{flex:1;overflow:hidden}
+.nav-label{font-size:11px;font-weight:500;letter-spacing:.02em;color:color-mix(in oklch,var(--muted-foreground) 80%,transparent);padding:0 10px;height:26px;display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer}
+.nav-label .i{margin-left:auto}
+.nav-item{height:32px;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;color:var(--foreground);text-decoration:none}
+.nav-item.sub{padding-left:36px}
+.nav-item .i{color:var(--muted-foreground)}
+.nav-item.active{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground);font-weight:500;box-shadow:0 1px 2px rgb(15 23 42 / 6%)}
+.nav-item.active .i{color:inherit}
+.nav-user{margin-top:auto;height:48px;border-top:1px solid color-mix(in oklch,var(--sidebar-border) 55%,transparent);display:flex;align-items:center;gap:10px;padding:0 6px;font-size:13px}
+.nav-user small{display:block;color:var(--muted-foreground);font-size:11px;line-height:1.2}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.appbar{height:44px;flex:none;border-bottom:1px solid color-mix(in oklch,var(--border) 50%,transparent);background:color-mix(in oklch,var(--background) 80%,transparent);display:flex;align-items:center;gap:12px;padding:0 20px}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted-foreground)}
+.crumbs b{color:var(--foreground);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:500;color:var(--muted-foreground);background:color-mix(in oklch,var(--muted) 70%,transparent);font-variant-numeric:tabular-nums}
+.chip b{color:var(--foreground);font-weight:600}
+.appbar .right,.ovb .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.iconbtn{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted-foreground);border:1px solid transparent}
+.iconbtn:hover{background:var(--accent);color:var(--foreground)}
+.content{padding:20px;height:calc(900px - 44px);overflow:hidden;position:relative}
+.merged .content{height:900px}
+.ovb{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid color-mix(in oklch,var(--border) 50%,transparent);background:color-mix(in oklch,var(--background) 85%,transparent)}
+.ovb .no{font-family:var(--font-mono);font-size:13px;background:color-mix(in oklch,var(--muted) 70%,transparent);padding:2px 8px;border-radius:8px}
+.ovb .kv{font-size:13px;color:var(--muted-foreground)}.ovb .kv b{color:var(--foreground);font-weight:500}
+
+/* ===== 控件：DESIGN.md §4 / §5 ===== */
+.btn{height:32px;padding:0 12px;border-radius:10px;font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;cursor:pointer;white-space:nowrap;color:var(--foreground)}
+.btn.default{background:var(--primary);color:var(--primary-foreground);box-shadow:inset 0 1px 0 rgb(255 255 255 / 20%),0 1px 2px rgb(37 99 235 / 25%)}
+.btn.outline{border-color:color-mix(in oklch,var(--border) 90%,transparent);background:var(--background);box-shadow:0 1px 2px rgb(15 23 42 / 4%)}
+.btn.secondary{background:var(--secondary);color:var(--secondary-foreground)}
+.btn.ghost{background:transparent;color:var(--foreground)}
+.btn.destructive{background:color-mix(in oklch,var(--destructive) 10%,transparent);color:var(--destructive)}
+.btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn.icon{width:28px;height:28px;padding:0;border-radius:8px}
+.btn.disabled,.btn[disabled]{opacity:.5;cursor:not-allowed}
+.status{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:9999px;font-size:11px;font-weight:500;line-height:1;white-space:nowrap;color:var(--status-neutral);background:var(--status-neutral-bg);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--status-neutral) 20%,transparent)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.status.success{color:var(--status-success);background:var(--status-success-bg);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--status-success) 20%,transparent)}
+.status.info{color:var(--status-info);background:var(--status-info-bg);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--status-info) 20%,transparent)}
+.status.warning{color:var(--status-warning);background:var(--status-warning-bg);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--status-warning) 20%,transparent)}
+.status.danger{color:var(--status-danger);background:var(--status-danger-bg);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--status-danger) 20%,transparent)}
+.status.plain::before{display:none}
+.status.pulse::before{box-shadow:0 0 0 3px color-mix(in oklch,var(--status-info) 25%,transparent)}
+.badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:9999px;font-size:11px;font-weight:500;line-height:1;background:var(--primary-soft);color:var(--primary);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--primary) 18%,transparent)}
+.badge.muted{background:color-mix(in oklch,var(--muted) 80%,transparent);color:var(--muted-foreground);box-shadow:none}
+.card{background:var(--card);border:1px solid color-mix(in oklch,var(--border) 75%,transparent);border-radius:12px;box-shadow:var(--shadow-surface)}
+.card-hd{height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.card-hd .right{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:400}
+.card-bd{padding:16px}
+.tabs{display:inline-flex;background:color-mix(in oklch,var(--muted) 80%,transparent);border-radius:10px;padding:2px;gap:2px}
+.tab{height:28px;padding:0 10px;border-radius:8px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--muted-foreground);white-space:nowrap}
+.tab.on{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(15 23 42 / 8%);font-weight:500}
+.tab .n{font-size:11px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.input{height:34px;border-radius:10px;border:1px solid var(--input);background:var(--background);padding:0 10px;font-size:13px;display:inline-flex;align-items:center;gap:8px;color:var(--foreground);box-shadow:0 1px 2px rgb(15 23 42 / 3%);white-space:nowrap}
+.input.soft{background:color-mix(in oklch,var(--muted) 65%,transparent);border-color:transparent;box-shadow:none}
+.input.soft:hover{background:color-mix(in oklch,var(--muted) 85%,transparent)}
+.input.focus{border-color:color-mix(in oklch,var(--primary) 60%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 25%,transparent)}
+.input .ph{color:var(--muted-foreground)}.input .i{color:var(--muted-foreground)}
+.input.w160{width:160px}.input.w200{width:200px}.input.w240{width:240px}.input.w110{width:110px}.input.w90{width:90px}
+.input.req::after{content:"*";color:var(--destructive)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label{font-size:13px;color:var(--muted-foreground);display:flex;gap:2px}.field>label i{color:var(--destructive);font-style:normal}
+.ck{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.ck .box{width:14px;height:14px;border-radius:4px;border:1px solid var(--input);background:var(--background);display:inline-flex;align-items:center;justify-content:center}
+.ck.on .box{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.toolbar .sp{flex:1}
+.filters{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;font-size:12px;color:var(--muted-foreground)}
+.filters .badge .i{cursor:pointer}
+.link{color:var(--primary);text-decoration:none}
+.drill{font-weight:500;text-decoration:underline dotted color-mix(in oklch,var(--border) 100%,transparent);text-underline-offset:4px;text-decoration-thickness:1px;color:var(--foreground)}
+.drill:hover{color:var(--primary);text-decoration-color:color-mix(in oklch,var(--primary) 50%,transparent)}
+.neg{color:var(--destructive)}
+table.grid{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.grid th{height:40px;background:color-mix(in oklch,var(--muted) 45%,transparent);font-size:12px;font-weight:500;color:var(--muted-foreground);text-align:left;padding:0 12px;border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent);white-space:nowrap}
+.grid th.r{text-align:right}
+.grid td{height:44px;padding:0 12px;border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent);white-space:nowrap;vertical-align:middle}
+.grid tbody tr:hover td{background:color-mix(in oklch,var(--primary) 2.5%,transparent)}
+.grid td.r,.grid th.r{text-align:right}
+.grid .op{color:var(--muted-foreground);text-align:right}
+.grid .op .iconbtn{display:inline-flex}
+.grid .op .iconbtn.danger:hover{background:color-mix(in oklch,var(--destructive) 10%,transparent);color:var(--destructive)}
+.grid td.clickable{cursor:pointer}
+.grid-wrap{overflow:hidden;border-radius:12px;border:1px solid color-mix(in oklch,var(--border) 75%,transparent);background:var(--card);box-shadow:var(--shadow-surface)}
+.grid-wrap table.grid tr:last-child td{border-bottom:0}
+.grid tfoot td{background:color-mix(in oklch,var(--muted) 35%,transparent);border-top:1px solid color-mix(in oklch,var(--border) 60%,transparent);border-bottom:0;font-weight:600;height:44px}
+.pager{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted-foreground)}
+.pager .right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.batch{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:500}
+.batch .btn{margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi{padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
+.kpi .ico{width:36px;height:36px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}
+.kpi .ico .i{width:18px;height:18px}
+.kpi .lbl{font-size:13px;color:var(--muted-foreground);line-height:1.4}
+.kpi .val{font-size:24px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px;white-space:nowrap}
+.kpi .val small{font-size:14px;font-weight:500;color:var(--muted-foreground);margin-right:2px}
+.kpi .sub{font-size:12px;color:var(--muted-foreground);margin-top:2px;white-space:nowrap;display:flex;gap:8px}
+.kpi .up{color:var(--status-success);font-weight:500}.kpi .warn{color:var(--status-warning);font-weight:500}
+.cols2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.chart-card .card-hd{font-size:14px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted-foreground)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.axis{font-size:10px;fill:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.gline{stroke:color-mix(in oklch,var(--border) 70%,transparent);stroke-width:1}
+.todo{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.todo .row{display:flex;align-items:center;gap:10px;height:44px;border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent);font-size:13px}
+.todo .row:nth-last-child(-n+2){border-bottom:0}
+.todo .row .n{font-variant-numeric:tabular-nums;font-weight:600;margin-left:auto}
+.todo .row .i{color:var(--muted-foreground)}
+.todo .row .zero{color:var(--muted-foreground);font-weight:500}
+.lgrid{border:1px solid color-mix(in oklch,var(--border) 70%,transparent);border-radius:12px;background:var(--card);box-shadow:var(--shadow-surface);overflow:hidden}
+.lgrid table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
+.lgrid th{height:38px;background:color-mix(in oklch,var(--muted) 45%,transparent);font-size:12px;font-weight:500;color:var(--muted-foreground);text-align:left;padding:0 10px;border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent);white-space:nowrap}
+.lgrid th.r{text-align:right}
+.lgrid td{height:40px;padding:0 3px;border-bottom:1px solid color-mix(in oklch,var(--border) 45%,transparent);vertical-align:middle;white-space:nowrap}
+.lgrid td.g{padding:0 10px}
+.lgrid td.r{text-align:right}
+.lgrid .ghost{width:100%;height:32px;border:1px solid transparent;border-radius:8px;background:transparent;padding:0 8px;font:inherit;font-size:13px;color:var(--foreground);display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;white-space:nowrap;overflow:hidden}
+.lgrid .ghost>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lgrid .ghost.invalid{border-color:color-mix(in oklch,var(--destructive) 60%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 15%,transparent)}
+.lgrid .ghost.r{justify-content:flex-end}
+.lgrid .ghost .i{color:var(--muted-foreground);width:12px;height:12px}
+.lgrid .ghost .ph{color:var(--muted-foreground)}
+.lgrid tbody tr:hover .ghost{background:color-mix(in oklch,var(--muted) 45%,transparent)}
+.lgrid .ghost.focus{border-color:color-mix(in oklch,var(--primary) 50%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 25%,transparent);background:var(--background)}
+.lgrid .totals td{background:color-mix(in oklch,var(--muted) 35%,transparent);border-top:1px solid color-mix(in oklch,var(--border) 60%,transparent);border-bottom:0;font-weight:600;height:40px;padding:0 12px}
+.lgrid .totals td.r{text-align:right}
+.lgrid tr.has-err td{background:color-mix(in oklch,var(--destructive) 4%,transparent);border-bottom:0}
+.lgrid tr.err-row td{height:auto;padding:0 10px 8px;background:color-mix(in oklch,var(--destructive) 4%,transparent)}
+.err{font-size:11px;color:var(--destructive);display:flex;align-items:center;gap:4px;line-height:1.3;white-space:nowrap}
+.lgrid .rm{width:28px}
+.sec-hd{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;margin:0 0 10px}
+.sec-hd .right{margin-left:auto;display:flex;gap:6px;font-weight:400}
+.credit{display:flex;align-items:center;gap:14px;height:36px;padding:0 12px;border-radius:10px;background:color-mix(in oklch,var(--status-success-bg) 70%,transparent);font-size:12px;color:var(--muted-foreground);margin-bottom:12px}
+.credit b{color:var(--foreground);font-weight:500;font-variant-numeric:tabular-nums}
+.credit .status{margin-left:auto}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px;margin-bottom:12px}
+.fields .span2{grid-column:span 2}
+.rel{margin-top:16px}
+.rel .tabs .tab{height:30px}
+.rel-pane{padding:12px 16px;font-size:13px;color:var(--muted-foreground)}
+.steps{display:flex;align-items:center;margin:6px 0 18px;padding:0 4px}
+.step{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.step .d{width:22px;height:22px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;background:var(--status-neutral-bg);color:var(--status-neutral);flex:none}
+.step .d .i{width:12px;height:12px}
+.step.done{color:var(--status-success)}.step.done .d{background:var(--status-success-bg);color:var(--status-success)}
+.step.cur{color:var(--foreground);font-weight:500}.step.cur .d{background:var(--primary);color:var(--primary-foreground)}
+.step .ln{flex:1;height:1px;background:color-mix(in oklch,var(--border) 70%,transparent);margin:0 10px;min-width:24px}
+.check{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px;border-bottom:1px solid color-mix(in oklch,var(--border) 55%,transparent);font-size:13px}
+.check:last-child{border-bottom:0}
+.check .t{width:150px;font-weight:500}
+.check .v{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.check .right{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted-foreground);font-size:12px}
+.wiz-ft{display:flex;align-items:center;gap:8px;margin-top:16px}
+.wiz-ft .right{margin-left:auto;display:flex;gap:8px}
+.periods{display:flex;gap:10px}
+.period{width:118px;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in oklch,var(--border) 75%,transparent);font-size:12px;color:var(--muted-foreground)}
+.period b{display:block;font-size:13px;color:var(--foreground);font-weight:600;margin-bottom:4px}
+.period.cur{border-color:color-mix(in oklch,var(--primary) 40%,transparent);background:var(--primary-soft)}
+.bal{display:inline-flex;align-items:center;gap:10px;font-size:12px;color:var(--muted-foreground);padding:10px 16px;background:color-mix(in oklch,var(--muted) 35%,transparent);font-variant-numeric:tabular-nums}
+.split{display:flex;height:100%;border-radius:12px;border:1px solid color-mix(in oklch,var(--border) 75%,transparent);background:var(--card);box-shadow:var(--shadow-surface);overflow:hidden}
+.tree{width:220px;flex:none;border-right:1px solid color-mix(in oklch,var(--border) 60%,transparent);padding:12px 8px;font-size:13px}
+.tree .node{height:30px;border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--foreground)}
+.tree .node .i{color:var(--muted-foreground);width:12px;height:12px}
+.tree .node .c{font-size:11px;color:var(--muted-foreground);margin-left:auto;font-variant-numeric:tabular-nums}
+.tree .node.on{background:var(--primary-soft);color:var(--primary);font-weight:500}
+.tree .node.on .c{color:inherit}
+.tree .i1{padding-left:28px}.tree .i2{padding-left:46px}
+.tree .add{margin-top:10px;color:var(--primary);font-size:12px;display:flex;align-items:center;gap:6px;padding:0 8px}
+.split .pane{flex:1;min-width:0;padding:16px}
+.overlay{position:absolute;inset:0;background:rgb(15 23 42 / 20%);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:10}
+.dialog{width:780px;background:var(--card);border:1px solid color-mix(in oklch,var(--border) 70%,transparent);border-radius:16px;box-shadow:var(--shadow-modal);overflow:hidden}
+.dialog .hd{padding:18px 20px 6px;display:flex;align-items:flex-start;gap:10px}
+.dialog .hd .t{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.dialog .hd .s{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.dialog .hd .iconbtn{margin-left:auto}
+.dialog .bd{padding:10px 20px 14px}
+.dialog .ft{padding:12px 20px;background:color-mix(in oklch,var(--muted) 35%,transparent);border-top:1px solid color-mix(in oklch,var(--border) 60%,transparent);display:flex;align-items:center;gap:8px}
+.dialog .ft .right{margin-left:auto;display:flex;gap:8px}
+.wo-sum{display:flex;align-items:center;gap:18px;font-size:12px;color:var(--muted-foreground);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.wo-sum b{color:var(--foreground);font-weight:600;font-size:14px}
+.dialog table.grid th{height:36px}.dialog table.grid td{height:40px}
+.login{display:flex;width:1440px;height:900px;background:var(--background)}
+.login .hero{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 96px;overflow:hidden;background:linear-gradient(135deg,var(--primary-soft) 0%,color-mix(in oklch,var(--secondary) 55%,var(--primary-soft)) 55%,var(--secondary) 100%)}
+.dark .login .hero{background:linear-gradient(135deg,oklch(0.24 0.05 262) 0%,oklch(0.2 0.03 258) 100%)}
+.login .hero::before{content:"";position:absolute;width:820px;height:820px;border-radius:50%;right:-260px;top:-260px;background:radial-gradient(circle,rgb(59 130 246 / 13%),rgb(129 140 248 / 6%) 40%,transparent 68%);pointer-events:none}
+.login .hero h1{font-size:40px;line-height:1.15;letter-spacing:-.02em;margin:18px 0 14px;font-weight:700;color:var(--foreground)}
+.login .hero p{font-size:16px;color:var(--muted-foreground);margin:0 0 36px;max-width:520px;line-height:1.6}
+.login .feats{display:flex;gap:28px}
+.login .feat{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--foreground)}
+.login .feat .ico{width:34px;height:34px;border-radius:10px;background:var(--background);color:var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-surface)}
+.login .form{width:560px;flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 80px;position:relative}
+.login .form::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgb(59 130 246 / 9%),transparent 60%);pointer-events:none}
+.login .form>*{position:relative}
+.login .form .t{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.login .form .s{font-size:13px;color:var(--muted-foreground);margin:4px 0 24px}
+.login .form .field{margin-bottom:14px}
+.login .form .input{height:40px;border-radius:10px}
+.login .form .btn{height:40px;justify-content:center;margin-top:6px}
+.login .form .foot{font-size:12px;color:var(--muted-foreground);margin-top:18px;text-align:center}
+.tb{position:fixed;right:16px;bottom:16px;z-index:99;display:flex;gap:6px;align-items:center;background:var(--popover);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:var(--shadow-float);font-size:12px}
+.tb select,.tb button{height:28px;font:inherit;font-size:12px;border-radius:8px;border:1px solid var(--input);background:var(--background);color:var(--foreground);padding:0 8px}
+.tb button.on{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+body.bare .tb{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+<symbol id="i-check-square" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0 .73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+<symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+<symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+<symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+</defs></svg>
+
+<!-- ============ A · 登录页 ============ -->
+<template data-screen="login" data-shell="none">
+<div class="login">
+  <div class="hero">
+    <div class="brand" style="padding:0;margin:0"><span class="brand-mark"></span><span>星辰小微 ERP<small>业财税一体 · 多租户 SaaS</small></span></div>
+    <h1>进销存、往来、凭证、报表<br>一条链路贯通</h1>
+    <p>面向小微企业与贸易批发企业：每一张业务单据按规则自动生成会计凭证，月末按步骤结账，报表数字可逐级下钻到单据。</p>
+    <div class="feats">
+      <div class="feat"><span class="ico"><svg class="i"><use href="#i-link"/></svg></span>单据自动生成凭证</div>
+      <div class="feat"><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span>多租户数据隔离</div>
+      <div class="feat"><span class="ico"><svg class="i"><use href="#i-calc"/></svg></span>期末结账向导</div>
+    </div>
+  </div>
+  <div class="form">
+    <div class="t">登录</div>
+    <div class="s">使用企业账号登录工作台</div>
+    <div class="field"><label>账号</label><div class="input focus">zhangsan@xingchen.com</div></div>
+    <div class="field"><label>密码</label><div class="input"><span>••••••••••</span><span class="ph" style="margin-left:auto;font-size:12px">显示</span></div></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted-foreground);margin:-2px 0 4px"><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span>记住账号</span><span>登录失败 5 次将锁定 15 分钟</span></div>
+    <button class="btn default">登录</button>
+    <div class="foot">忘记密码请联系企业管理员重置 · 没有账号？<a class="link" href="#">注册试用</a></div>
+  </div>
+</div>
+</template>
+
+<!-- ============ E · 首页（工作台） ============ -->
+<template data-screen="dashboard" data-nav="dashboard" data-crumbs="工作台" data-header="standard">
+<div class="page-actions" hidden>
+  <button class="btn outline sm"><svg class="i sm"><use href="#i-cal"/></svg>2026-03</button>
+  <button class="btn default"><svg class="i sm"><use href="#i-plus"/></svg>新建单据<svg class="i xs"><use href="#i-chev-d"/></svg></button>
+</div>
+<div class="kpis">
+  <div class="kpi card"><span class="ico"><svg class="i"><use href="#i-trend"/></svg></span><div><div class="lbl">本月销售额</div><div class="val"><small>¥</small>1,284,300</div><div class="sub"><span class="up">↑ 12.4%</span><span>环比上月</span></div></div></div>
+  <div class="kpi card"><span class="ico"><svg class="i"><use href="#i-coins"/></svg></span><div><div class="lbl">本月毛利</div><div class="val"><small>¥</small>213,900</div><div class="sub"><span class="up">毛利率 16.6%</span><span class="up">↑ 1.2pt</span></div></div></div>
+  <div class="kpi card"><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span><div><div class="lbl">应收余额</div><div class="val"><small>¥</small>402,150</div><div class="sub"><span class="warn">逾期 ¥38,200</span></div></div></div>
+  <div class="kpi card"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><div><div class="lbl">库存金额</div><div class="val"><small>¥</small>918,700</div><div class="sub"><span class="warn">预警 7 项</span><span>3 个仓库</span></div></div></div>
+</div>
+<div class="cols2">
+  <div class="card chart-card">
+    <div class="card-hd">销售与毛利趋势<div class="right legend"><span><i style="background:var(--chart-1)"></i>销售额</span><span><i style="background:var(--chart-2)"></i>毛利</span><span class="tabs"><span class="tab on">12 期</span><span class="tab">6 期</span></span></div></div>
+    <svg viewBox="0 0 760 236" style="width:100%;display:block;padding:0 8px">
+      <g class="gline"><line x1="44" y1="20" x2="716" y2="20"/><line x1="44" y1="73" x2="716" y2="73"/><line x1="44" y1="127" x2="716" y2="127"/><line x1="44" y1="180" x2="716" y2="180"/></g>
+      <text class="axis" x="38" y="24" text-anchor="end">140万</text><text class="axis" x="38" y="77" text-anchor="end">110万</text><text class="axis" x="38" y="131" text-anchor="end">80万</text><text class="axis" x="38" y="184" text-anchor="end">50万</text>
+      <text class="axis" x="722" y="24">30万</text><text class="axis" x="722" y="77">20万</text><text class="axis" x="722" y="131">10万</text><text class="axis" x="722" y="184">0</text>
+      <line x1="44" y1="20" x2="44" y2="180" stroke="color-mix(in oklch,var(--border) 70%,transparent)"/>
+      <polyline fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-linejoin="round" points="44,158.7 107.6,142.7 171.3,148 234.9,121.3 298.5,108.9 362.2,116 425.8,100 489.5,87.6 553.1,94.7 616.7,73.3 680.4,59.1 716,41.3"/>
+      <polyline fill="none" stroke="var(--chart-2)" stroke-width="2" stroke-linejoin="round" points="44,127.2 107.6,119.2 171.3,121.9 234.9,109.1 298.5,98.4 362.2,106.4 425.8,96.3 489.5,90.4 553.1,96.3 616.7,82.4 680.4,74.4 716,65.9"/>
+      <g fill="var(--background)" stroke="var(--chart-1)" stroke-width="2"><circle cx="44" cy="158.7" r="3.5"/><circle cx="107.6" cy="142.7" r="3.5"/><circle cx="171.3" cy="148" r="3.5"/><circle cx="234.9" cy="121.3" r="3.5"/><circle cx="298.5" cy="108.9" r="3.5"/><circle cx="362.2" cy="116" r="3.5"/><circle cx="425.8" cy="100" r="3.5"/><circle cx="489.5" cy="87.6" r="3.5"/><circle cx="553.1" cy="94.7" r="3.5"/><circle cx="616.7" cy="73.3" r="3.5"/><circle cx="680.4" cy="59.1" r="3.5"/><circle cx="716" cy="41.3" r="4.5"/></g>
+      <text class="axis" x="44" y="204" text-anchor="middle">04-25</text><text class="axis" x="107.6" y="204" text-anchor="middle">05</text><text class="axis" x="171.3" y="204" text-anchor="middle">06</text><text class="axis" x="234.9" y="204" text-anchor="middle">07</text><text class="axis" x="298.5" y="204" text-anchor="middle">08</text><text class="axis" x="362.2" y="204" text-anchor="middle">09</text><text class="axis" x="425.8" y="204" text-anchor="middle">10</text><text class="axis" x="489.5" y="204" text-anchor="middle">11</text><text class="axis" x="553.1" y="204" text-anchor="middle">12</text><text class="axis" x="616.7" y="204" text-anchor="middle">01-26</text><text class="axis" x="680.4" y="204" text-anchor="middle">02</text><text class="axis" x="716" y="204" text-anchor="end">03</text>
+    </svg>
+  </div>
+  <div class="card chart-card">
+    <div class="card-hd">应收账龄 · 前 5 名客户<div class="right legend"><span><i style="background:var(--chart-1)"></i>未到期</span><span><i style="background:var(--chart-2)"></i>1–30</span><span><i style="background:var(--chart-3)"></i>31–60</span><span><i style="background:var(--chart-4)"></i>61–90</span><span><i style="background:var(--chart-5)"></i>90+</span></div></div>
+    <div style="padding:8px 16px 14px">
+      <div style="display:grid;grid-template-columns:96px 1fr 52px;gap:8px 12px;align-items:center;font-size:12px">
+        <span>华东贸易</span><span style="display:flex;height:12px;border-radius:4px;overflow:hidden"><i style="width:65.7%;background:var(--chart-1)"></i><i style="width:23.1%;background:var(--chart-2)"></i><i style="width:7.6%;background:var(--chart-3)"></i><i style="width:3.6%;background:var(--chart-4)"></i></span><span class="num r">27.7万</span>
+        <span>上海联华超市</span><span style="display:flex;height:12px;border-radius:4px;overflow:hidden"><i style="width:44.6%;background:var(--chart-1)"></i><i style="width:15%;background:var(--chart-2)"></i><i style="width:2.9%;background:var(--chart-4)"></i><i style="width:1.8%;background:var(--chart-5)"></i></span><span class="num r">18.0万</span>
+        <span>南京金陵商厦</span><span style="display:flex;height:12px;border-radius:4px;overflow:hidden"><i style="width:19.3%;background:var(--chart-1)"></i><i style="width:11.1%;background:var(--chart-2)"></i><i style="width:5.7%;background:var(--chart-3)"></i><i style="width:1.4%;background:var(--chart-4)"></i><i style="width:3.2%;background:var(--chart-5)"></i></span><span class="num r">11.4万</span>
+        <span>杭州西湖百货</span><span style="display:flex;height:12px;border-radius:4px;overflow:hidden"><i style="width:30.7%;background:var(--chart-1)"></i><i style="width:7.1%;background:var(--chart-2)"></i></span><span class="num r">10.6万</span>
+        <span>宁波海曙机电</span><span style="display:flex;height:12px;border-radius:4px;overflow:hidden"><i style="width:25.7%;background:var(--chart-1)"></i><i style="width:3.2%;background:var(--chart-2)"></i></span><span class="num r">8.1万</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:14px;align-items:center;font-size:12px;color:var(--muted-foreground)">
+        <span class="status danger plain" style="height:20px">逾期 ¥38,200</span><span>其中 90+ 天 ¥4,900，建议优先跟进华东贸易</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-hd">待办<div class="right"><span class="chip">共 <b>29</b> 项</span></div></div>
+  <div class="todo" style="padding:4px 16px 8px">
+    <div class="row"><svg class="i sm"><use href="#i-file"/></svg>待审核单据<span class="n">12</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+    <div class="row"><svg class="i sm"><use href="#i-book"/></svg>待复核凭证<span class="n">3</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+    <div class="row"><svg class="i sm"><use href="#i-bell"/></svg>待处理审批<span class="n">2</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+    <div class="row"><svg class="i sm"><use href="#i-wallet"/></svg>账期到期提醒<span class="n">5</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+    <div class="row"><svg class="i sm"><use href="#i-box"/></svg>库存预警<span class="n">7</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+    <div class="row"><svg class="i sm"><use href="#i-receipt"/></svg>已出库未开票<span class="n">¥126,000</span><svg class="i sm"><use href="#i-chev-r"/></svg></div>
+  </div>
+</div>
+</template>
+
+<!-- ============ B · 单据列表（销售订单） ============ -->
+<template data-screen="bill-list" data-nav="bill-list" data-crumbs="销售|销售订单" data-header="standard">
+<div class="page-meta" hidden><span class="chip">共 <b>128</b> 条</span><span class="status info plain" style="height:22px">期间 2026-03 进行中</span></div>
+<div class="page-actions" hidden><button class="btn ghost sm"><svg class="i sm"><use href="#i-upload"/></svg>导入</button><button class="btn outline sm"><svg class="i sm"><use href="#i-more"/></svg>更多</button><button class="btn default"><svg class="i sm"><use href="#i-plus"/></svg>新增</button></div>
+<div class="toolbar">
+  <div class="tabs"><span class="tab on">全部 <span class="n">128</span></span><span class="tab">草稿 <span class="n">9</span></span><span class="tab">审批中 <span class="n">2</span></span><span class="tab">已审核 <span class="n">61</span></span><span class="tab">部分出库 <span class="n">14</span></span><span class="tab">已完成 <span class="n">40</span></span><span class="tab">已关闭 <span class="n">1</span></span><span class="tab">已作废 <span class="n">1</span></span></div>
+  <span class="sp"></span>
+  <div class="input soft w240"><svg class="i sm"><use href="#i-search"/></svg><span class="ph">搜索单据号 / 客户</span></div>
+  <button class="btn outline"><svg class="i sm"><use href="#i-sliders"/></svg>筛选</button>
+</div>
+<div class="filters">筛选条件 <span class="badge">客户：华东贸易<svg class="i xs"><use href="#i-x"/></svg></span><span class="badge">业务日期：2026-03-01 ~ 03-31<svg class="i xs"><use href="#i-x"/></svg></span><span class="link">清除筛选</span></div>
+<div class="grid-wrap">
+<table class="grid">
+  <thead><tr><th style="width:44px"><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span></span></th><th>单据编号</th><th>客户</th><th>业务日期</th><th class="r">含税金额</th><th>状态</th><th>销售员</th><th>审核人</th><th style="width:52px"></th></tr></thead>
+  <tbody>
+    <tr class="sel"><td><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span></span></td><td class="mono clickable">SO-2026-03-0123</td><td>华东贸易</td><td>2026-03-12</td><td class="r num">128,400.00</td><td><span class="status success">已审核</span></td><td>张三</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr class="sel"><td><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span></span></td><td class="mono clickable">SO-2026-03-0122</td><td>华东贸易</td><td>2026-03-12</td><td class="r num">36,800.00</td><td><span class="status info">部分出库</span></td><td>张三</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0121</td><td>宁波海曙机电</td><td>2026-03-12</td><td class="r num">46,800.00</td><td><span class="status success">已审核</span></td><td>李四</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0120</td><td>杭州西湖百货</td><td>2026-03-11</td><td class="r num">12,960.00</td><td><span class="status">草稿</span></td><td>李四</td><td class="num" style="color:var(--muted-foreground)">—</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0119</td><td>上海联华超市</td><td>2026-03-11</td><td class="r num">238,000.00</td><td><span class="status warning">审批中</span></td><td>王五</td><td class="num" style="color:var(--muted-foreground)">—</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0118</td><td>苏州工业园电子</td><td>2026-03-11</td><td class="r num">8,700.00</td><td><span class="status success">已完成</span></td><td>张三</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0117</td><td>南京金陵商厦</td><td>2026-03-10</td><td class="r num">56,300.00</td><td><span class="status success">已审核</span></td><td>王五</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0116</td><td>华东贸易</td><td>2026-03-10</td><td class="r num">4,320.00</td><td><span class="status">已关闭</span></td><td>张三</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0115</td><td>无锡梁溪商贸</td><td>2026-03-10</td><td class="r num">1,280.00</td><td><span class="status">已作废</span></td><td>李四</td><td class="num" style="color:var(--muted-foreground)">—</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0114</td><td>嘉兴南湖日用品</td><td>2026-03-09</td><td class="r num">27,650.00</td><td><span class="status success">已审核</span></td><td>张三</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0113</td><td>常州武进五金</td><td>2026-03-09</td><td class="r num">19,800.00</td><td><span class="status success">已完成</span></td><td>李四</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0112</td><td>绍兴越城纺织</td><td>2026-03-09</td><td class="r num">63,000.00</td><td><span class="status success">已审核</span></td><td>王五</td><td>王五</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+    <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono clickable">SO-2026-03-0111</td><td>台州椒江电器</td><td>2026-03-08</td><td class="r num">7,400.00</td><td><span class="status">草稿</span></td><td>张三</td><td class="num" style="color:var(--muted-foreground)">—</td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="batch">已选 2 项<button class="btn outline sm"><svg class="i sm"><use href="#i-check"/></svg>审核</button><button class="btn outline sm"><svg class="i sm"><use href="#i-printer"/></svg>打印</button><button class="btn destructive sm">作废</button><span style="margin-left:auto;font-weight:400;font-size:12px">混选时对不适用的行自动跳过</span></div>
+<div class="pager"><span>共 128 条 · 每页 <span class="input w90" style="height:24px;font-size:12px">12 条<svg class="i xs"><use href="#i-chev-d"/></svg></span></span><div class="right"><span class="iconbtn"><svg class="i sm"><use href="#i-chev-l"/></svg></span><span>1 / 7</span><span class="iconbtn"><svg class="i sm"><use href="#i-chev-r"/></svg></span></div></div>
+</template>
+
+<!-- ============ C · 单据编辑（销售订单 · 草稿） ============ -->
+<template data-screen="bill-edit" data-nav="bill-list" data-crumbs="销售|销售订单|SO-2026-03-0124" data-header="merged">
+<div class="ovb">
+  <span class="iconbtn"><svg class="i"><use href="#i-arrow-l"/></svg></span>
+  <span class="no">SO-2026-03-0124</span><span class="status">草稿</span>
+  <span class="kv">业务日期 <b class="num">2026-03-12</b></span><span class="kv">期间 <b class="num">2026-03</b></span>
+  <div class="right"><button class="btn ghost"><svg class="i sm"><use href="#i-copy"/></svg>复制</button><button class="btn outline"><svg class="i sm"><use href="#i-printer"/></svg>打印</button><button class="btn outline"><svg class="i sm"><use href="#i-check"/></svg>审核</button><span class="iconbtn"><svg class="i"><use href="#i-more"/></svg></span><button class="btn default">保存</button></div>
+</div>
+<div class="content">
+  <div class="fields">
+    <div class="field"><label><i>*</i>客户</label><div class="input focus"><span>华东贸易</span><span style="margin-left:auto"><span class="badge muted">C-0012 · 一级</span><svg class="i sm"><use href="#i-chev-d"/></svg></span></div></div>
+    <div class="field"><label><i>*</i>业务日期</label><div class="input"><svg class="i sm"><use href="#i-cal"/></svg><span class="num">2026-03-12</span></div></div>
+    <div class="field"><label>仓库</label><div class="input"><span>总仓</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+    <div class="field"><label>销售员</label><div class="input"><span>张三（本人）</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+    <div class="field"><label>整单折扣</label><div class="input num"><span>0</span><span style="margin-left:auto;color:var(--muted-foreground)">%</span></div></div>
+    <div class="field"><label>结算方式</label><div class="input"><span>月结 30 天</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+    <div class="field span2"><label>备注</label><div class="input soft"><span class="ph">选填，最多 200 字</span></div></div>
+  </div>
+  <div class="credit"><svg class="i sm"><use href="#i-shield"/></svg>信用检查：额度 <b>¥500,000</b> · 已用 <b>¥312,000</b> · 本次后 <b>¥440,400</b><span class="status success">通过</span></div>
+  <div class="sec-hd">明细<div class="right"><button class="btn ghost sm"><svg class="i sm"><use href="#i-plus"/></svg>添加商品</button><button class="btn ghost sm">批量粘贴</button><button class="btn ghost sm">从历史单据复制</button></div></div>
+  <div class="lgrid">
+    <table>
+      <thead><tr><th style="width:300px">商品</th><th style="width:56px">单位</th><th class="r" style="width:90px">数量</th><th class="r" style="width:110px">含税单价</th><th style="width:84px">税率</th><th class="r" style="width:90px">行折扣</th><th class="r" style="width:120px">含税金额</th><th class="r" style="width:120px">无税金额</th><th class="r" style="width:110px">税额</th><th style="width:34px"></th></tr></thead>
+      <tbody>
+        <tr><td class="g"><div class="ghost"><span><span class="badge muted" style="margin-right:6px">P-1001</span>滚筒洗衣机 X1 10kg</span><svg class="i"><use href="#i-search"/></svg></div></td><td class="g">台</td><td><div class="ghost r num">40</div></td><td><div class="ghost r num">3,210.00</div></td><td class="g"><div class="ghost"><span>13%</span><svg class="i"><use href="#i-chev-d"/></svg></div></td><td><div class="ghost r num" style="color:var(--muted-foreground)">—</div></td><td class="g r num">128,400.00</td><td class="g r num">113,628.32</td><td class="g r num">14,771.68</td><td class="rm"><span class="iconbtn" style="color:var(--muted-foreground)"><svg class="i sm"><use href="#i-x"/></svg></span></td></tr>
+        <tr><td class="g"><div class="ghost"><span><span class="badge muted" style="margin-right:6px">P-1001</span>滚筒洗衣机 X1 10kg</span><svg class="i"><use href="#i-search"/></svg></div></td><td class="g">台</td><td><div class="ghost r num focus">6</div></td><td><div class="ghost r num">3,210.00</div></td><td class="g"><div class="ghost"><span>13%</span><svg class="i"><use href="#i-chev-d"/></svg></div></td><td><div class="ghost r num" style="color:var(--muted-foreground)">—</div></td><td class="g r num">19,260.00</td><td class="g r num">17,044.25</td><td class="g r num">2,215.75</td><td class="rm"><span class="iconbtn" style="color:var(--muted-foreground)"><svg class="i sm"><use href="#i-x"/></svg></span></td></tr>
+        <tr class="has-err"><td class="g"><div class="ghost"><span><span class="badge muted" style="margin-right:6px">P-1002</span>进水管 加长 2m</span><svg class="i"><use href="#i-search"/></svg></div></td><td class="g">根</td><td><div class="ghost r num invalid">60</div></td><td><div class="ghost r num">18.00</div></td><td class="g"><div class="ghost"><span>13%</span><svg class="i"><use href="#i-chev-d"/></svg></div></td><td><div class="ghost r num" style="color:var(--muted-foreground)">—</div></td><td class="g r num">1,080.00</td><td class="g r num">955.75</td><td class="g r num">124.25</td><td class="rm"><span class="iconbtn" style="color:var(--muted-foreground)"><svg class="i sm"><use href="#i-x"/></svg></span></td></tr>
+        <tr class="err-row"><td colspan="10"><div class="err"><svg class="i xs"><use href="#i-alert"/></svg>数量超出可用库存：可用 48（现存量 50 · 预留 2），请调整数量或先补货</div></td></tr>
+        <tr><td class="g"><div class="ghost"><span><span class="badge muted" style="margin-right:6px">P-2088</span>洗衣机底座 赠品</span><span class="badge" style="margin-left:6px">赠</span></span><svg class="i"><use href="#i-search"/></svg></div></td><td class="g">个</td><td><div class="ghost r num">46</div></td><td><div class="ghost r num" style="color:var(--muted-foreground)">0.00</div></td><td class="g"><div class="ghost"><span>13%</span><svg class="i"><use href="#i-chev-d"/></svg></div></td><td><div class="ghost r num" style="color:var(--muted-foreground)">—</div></td><td class="g r num">0.00</td><td class="g r num">0.00</td><td class="g r num">0.00</td><td class="rm"><span class="iconbtn" style="color:var(--muted-foreground)"><svg class="i sm"><use href="#i-x"/></svg></span></td></tr>
+        <tr><td class="g" colspan="9"><div class="ghost" style="color:var(--muted-foreground)"><span class="ph">回车新增行 · 输入商品编码或名称搜索</span></div></div><td class="rm"></td></tr>
+      </tbody>
+      <tfoot><tr class="totals"><td class="g">合计 <span style="color:var(--muted-foreground);font-weight:400">4 行 · 3 种商品</span></td><td></td><td class="r num">152</td><td></td><td></td><td></td><td class="r num">148,740.00</td><td class="r num">131,628.32</td><td class="r num">17,111.68</td><td></td></tr></tfoot>
+    </table>
+  </div>
+  <div class="rel">
+    <div class="tabs"><span class="tab on">关联单据 <span class="n">0</span></span><span class="tab">收付款记录 <span class="n">0</span></span><span class="tab">凭证 <span class="n">0</span></span><span class="tab">操作记录</span><span class="tab">附件 <span class="n">0</span></span><span class="tab">自定义字段</span></div>
+    <div class="rel-pane" style="padding:14px 4px 0;color:var(--muted-foreground)">草稿保存后可审核；审核通过后将按规则追加到当日滚动凭证（业务类型 + 日 + 往来单位），日终定稿。</div>
+  </div>
+</div>
+</template>
+
+<!-- ============ B 报表 · 科目余额表 ============ -->
+<template data-screen="report" data-nav="report" data-crumbs="账务|账簿与报表|科目余额表" data-header="standard">
+<div class="page-actions" hidden><button class="btn ghost sm"><svg class="i sm"><use href="#i-download"/></svg>导出 Excel</button><button class="btn outline sm"><svg class="i sm"><use href="#i-printer"/></svg>打印</button></div>
+<div class="card" style="padding:14px 16px;margin-bottom:14px;display:flex;align-items:flex-end;gap:14px">
+  <div class="field"><label>期间</label><div class="input w110"><svg class="i sm"><use href="#i-cal"/></svg><span class="num">2026-03</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+  <div class="field"><label>科目级别</label><div class="input w90"><span>2 级</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+  <div class="field"><label>科目范围</label><div class="input w160"><span class="ph">全部科目</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+  <div class="field"><label>辅助核算</label><div class="input w110"><span class="ph">不选</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div>
+  <div style="display:flex;flex-direction:column;gap:10px;padding-bottom:3px"><span class="ck"><span class="box"></span>包含辅助核算</span><span class="ck"><span class="box"></span>显示零余额</span></div>
+  <button class="btn default" style="margin-left:6px">查询</button>
+</div>
+<div class="grid-wrap">
+<table class="grid">
+  <thead><tr><th>科目编码</th><th>科目名称</th><th class="r">期初借</th><th class="r">期初贷</th><th class="r">本期借方</th><th class="r">本期贷方</th><th class="r">期末借</th><th class="r">期末贷</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">1001</td><td><span class="drill">库存现金</span></td><td class="r num">12,400.00</td><td class="r num"></td><td class="r num">3,500.00</td><td class="r num"></td><td class="r num">15,900.00</td><td class="r num"></td></tr>
+    <tr><td class="mono">1002</td><td><span class="drill">银行存款</span></td><td class="r num">1,204,330.00</td><td class="r num"></td><td class="r num">862,100.00</td><td class="r num">431,820.00</td><td class="r num">1,634,610.00</td><td class="r num"></td></tr>
+    <tr><td class="mono" style="padding-left:32px">100201</td><td style="padding-left:32px"><span class="drill">工行基本户</span></td><td class="r num">1,204,330.00</td><td class="r num"></td><td class="r num">862,100.00</td><td class="r num">431,820.00</td><td class="r num">1,634,610.00</td><td class="r num"></td></tr>
+    <tr><td class="mono">1122</td><td><span class="drill">应收账款</span></td><td class="r num">1,386,000.00</td><td class="r num"></td><td class="r num">642,180.00</td><td class="r num">512,000.00</td><td class="r num">1,516,180.00</td><td class="r num"></td></tr>
+    <tr><td class="mono">1405</td><td><span class="drill">库存商品</span></td><td class="r num">918,700.00</td><td class="r num"></td><td class="r num"></td><td class="r num">246,300.00</td><td class="r num">672,400.00</td><td class="r num"></td></tr>
+    <tr><td class="mono">1601</td><td><span class="drill">固定资产</span></td><td class="r num">320,000.00</td><td class="r num"></td><td class="r num"></td><td class="r num"></td><td class="r num">320,000.00</td><td class="r num"></td></tr>
+    <tr><td class="mono">2001</td><td><span class="drill">短期借款</span></td><td class="r num"></td><td class="r num">200,000.00</td><td class="r num"></td><td class="r num"></td><td class="r num"></td><td class="r num">200,000.00</td></tr>
+    <tr><td class="mono">2202</td><td><span class="drill">应付账款</span></td><td class="r num"></td><td class="r num">216,000.00</td><td class="r num">210,000.00</td><td class="r num">318,000.00</td><td class="r num"></td><td class="r num">324,000.00</td></tr>
+    <tr><td class="mono">2221</td><td><span class="drill">应交税费</span></td><td class="r num"></td><td class="r num">48,300.00</td><td class="r num">124,760.00</td><td class="r num">139,400.00</td><td class="r num"></td><td class="r num">62,940.00</td></tr>
+    <tr><td class="mono">4001</td><td><span class="drill">实收资本</span></td><td class="r num"></td><td class="r num">1,000,000.00</td><td class="r num"></td><td class="r num"></td><td class="r num"></td><td class="r num">1,000,000.00</td></tr>
+    <tr><td class="mono">5001</td><td><span class="drill">主营业务收入</span></td><td class="r num"></td><td class="r num"></td><td class="r num"></td><td class="r num">1,136,283.19</td><td class="r num"></td><td class="r num">1,136,283.19</td></tr>
+    <tr><td class="mono">5401</td><td><span class="drill">主营业务成本</span></td><td class="r num"></td><td class="r num"></td><td class="r num">922,383.19</td><td class="r num"></td><td class="r num">922,383.19</td><td class="r num"></td></tr>
+  </tbody>
+  <tfoot><tr><td colspan="2">合计 · 试算平衡</td><td class="r num">3,841,430.00</td><td class="r num">1,464,300.00</td><td class="r num">2,764,923.19</td><td class="r num">3,783,803.19</td><td class="r num">5,081,473.19</td><td class="r num">3,723,223.19</td></tr></tfoot>
+</table>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><span class="bal"><span class="status success plain" style="height:20px">●</span>试算平衡：期初 借 3,841,430.00 = 贷 3,841,430.00 · 本期 借 2,764,923.19 = 贷 2,764,923.19 · 期末 借 5,081,473.19 = 贷 5,081,473.19</span><span style="margin-left:auto;font-size:12px;color:var(--muted-foreground)">带虚线下划线的科目可下钻到明细账 → 凭证 → 单据</span></div>
+</template>
+
+<!-- ============ D · 期末结账向导 ============ -->
+<template data-screen="wizard" data-nav="wizard" data-crumbs="账务|期末结账" data-header="standard">
+<div class="page-meta" hidden><span class="status info plain" style="height:22px">当前期间 2026-03</span></div>
+<div class="page-actions" hidden><button class="btn outline sm"><svg class="i sm"><use href="#i-lock"/></svg>反结账 2026-02</button></div>
+<div class="toolbar" style="margin-bottom:14px"><div class="field" style="gap:0"><label style="margin-bottom:6px">结账期间</label><div class="input w160"><svg class="i sm"><use href="#i-cal"/></svg><span class="num">2026-03</span><svg class="i sm" style="margin-left:auto"><use href="#i-chev-d"/></svg></div></div><span class="sp"></span><div class="periods"><div class="period"><b class="num">2026-01</b><span class="status success plain" style="height:20px"><svg class="i xs"><use href="#i-check"/></svg>已结账</span></div><div class="period"><b class="num">2026-02</b><span class="status plain" style="height:20px"><svg class="i xs"><use href="#i-lock"/></svg>已结账</span></div><div class="period cur"><b class="num">2026-03</b><span class="status info" style="height:20px">进行中</span></div></div></div>
+<div class="card">
+  <div class="card-bd" style="padding:16px 20px 20px">
+    <div class="steps">
+      <span class="step done"><span class="d"><svg class="i"><use href="#i-check"/></svg></span>① 单据检查</span><span class="ln"></span>
+      <span class="step done"><span class="d"><svg class="i"><use href="#i-check"/></svg></span>② 库存期末结账</span><span class="ln"></span>
+      <span class="step done"><span class="d"><svg class="i"><use href="#i-check"/></svg></span>③ 成本计算</span><span class="ln"></span>
+      <span class="step done"><span class="d"><svg class="i"><use href="#i-check"/></svg></span>④ 损益结转</span><span class="ln"></span>
+      <span class="step done"><span class="d"><svg class="i"><use href="#i-check"/></svg></span>⑤ 试算与对账</span><span class="ln"></span>
+      <span class="step cur"><span class="d">6</span>⑥ 结账检查</span><span class="ln"></span>
+      <span class="step"><span class="d">7</span>⑦ 总账结账</span>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:2px">⑥ 结账检查</div>
+    <div style="font-size:12px;color:var(--muted-foreground);margin-bottom:8px">阻断项任一存在不能结账；提示项可继续。每项可点「查看」跳转处理。</div>
+    <div>
+      <div class="check"><span class="status success plain" style="height:20px">●</span><span class="t">期间内未审核单据</span><span class="v">0 张</span><span class="right"><span class="link">查看</span></span></div>
+      <div class="check"><span class="status danger plain" style="height:20px">●</span><span class="t">未复核凭证</span><span class="v">3 张 · 记-03-0038 / 0041 / 0042</span><span class="right"><span style="color:var(--status-danger);font-weight:500">阻断</span><span>需复核后才能结账</span><span class="link">查看 ›</span></span></div>
+      <div class="check"><span class="status danger plain" style="height:20px">●</span><span class="t">未定稿滚动凭证</span><span class="v">1 张 · 含 4 张销售出库单</span><span class="right"><span style="color:var(--status-danger);font-weight:500">阻断</span><span class="link">立即定稿</span></span></div>
+      <div class="check"><span class="status success plain" style="height:20px">●</span><span class="t">负库存（账套已禁止）</span><span class="v">0 项</span><span class="right"><span class="link">查看</span></span></div>
+      <div class="check"><span class="status warning plain" style="height:20px">●</span><span class="t">未核销往来</span><span class="v">¥38,200 · 9 笔</span><span class="right"><span style="color:var(--status-warning);font-weight:500">提示</span><span>可继续</span><span class="link">查看 ›</span></span></div>
+      <div class="check"><span class="status warning plain" style="height:20px">●</span><span class="t">已出库未开票</span><span class="v">¥126,000 · 7 张出库单</span><span class="right"><span style="color:var(--status-warning);font-weight:500">提示</span><span>可继续</span><span class="link">查看 ›</span></span></div>
+      <div class="check"><span class="status success plain" style="height:20px">●</span><span class="t">已开票未勾稽</span><span class="v">0 张</span><span class="right"><span class="link">查看</span></span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 14px;border-radius:10px;background:color-mix(in oklch,var(--status-danger-bg) 70%,transparent);font-size:13px"><svg class="i sm" style="color:var(--status-danger)"><use href="#i-alert"/></svg>存在 <b style="margin:0 2px">2</b> 项阻断，处理完成后重新检查即可结账。12 月结账时将自动生成本年利润 → 未分配利润的跨年结转凭证。</div>
+  </div>
+</div>
+<div class="wiz-ft"><button class="btn ghost"><svg class="i sm"><use href="#i-chev-l"/></svg>上一步</button><span style="font-size:12px;color:var(--muted-foreground)">步骤状态已保存，可离开后继续</span><div class="right"><button class="btn outline">重新检查</button><span class="btn default disabled" title="存在阻断项，无法结账"><svg class="i sm"><use href="#i-lock"/></svg>结账</span></div></div>
+</template>
+
+<!-- ============ F · 凭证（已定稿 · 业务来源） ============ -->
+<template data-screen="voucher" data-nav="voucher" data-crumbs="账务|凭证|记-2026-03-0042" data-header="merged">
+<div class="ovb">
+  <span class="iconbtn"><svg class="i"><use href="#i-arrow-l"/></svg></span>
+  <span class="no">记-2026-03-0042</span><span class="status info">已定稿</span>
+  <span class="kv">期间 <b class="num">2026-03</b></span><span class="kv">来源 <b>业务单据 · 销售出库</b></span><span class="badge muted">只读</span>
+  <div class="right"><button class="btn ghost"><svg class="i sm"><use href="#i-download"/></svg>导出</button><button class="btn outline"><svg class="i sm"><use href="#i-printer"/></svg>打印</button><button class="btn outline"><svg class="i sm"><use href="#i-paperclip"/></svg>附件 <span class="num">2</span></button><span class="iconbtn"><svg class="i"><use href="#i-more"/></svg></span><button class="btn default"><svg class="i sm"><use href="#i-check"/></svg>复核</button></div>
+</div>
+<div class="content">
+  <div class="fields" style="grid-template-columns:repeat(4,1fr)">
+    <div class="field"><label>凭证字</label><div class="input"><span>记账凭证</span></div></div>
+    <div class="field"><label>凭证号</label><div class="input num"><span>0042</span></div></div>
+    <div class="field"><label>日期</label><div class="input num"><span>2026-03-12</span></div></div>
+    <div class="field"><label>制单人</label><div class="input"><span>系统 · 滚动凭证定稿</span></div></div>
+  </div>
+  <div class="lgrid">
+    <table>
+      <thead><tr><th style="width:260px">摘要</th><th style="width:330px">科目</th><th>辅助核算</th><th class="r" style="width:150px">借方</th><th class="r" style="width:150px">贷方</th><th style="width:44px"></th></tr></thead>
+      <tbody>
+        <tr><td class="g">销售出库 华东贸易 · SO-2026-03-0123</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">1122</span>应收账款</td><td class="g"><span class="badge muted">客户 · 华东贸易</span></td><td class="g r num">128,400.00</td><td class="g r num"></td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+        <tr><td class="g" style="padding-left:36px">滚筒洗衣机 X1 10kg × 40</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">6001</span>主营业务收入</td><td class="g"><span class="badge muted">部门 · 销售一部</span></td><td class="g r num"></td><td class="g r num">113,628.32</td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+        <tr><td class="g" style="padding-left:36px">销项税额 13%</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">222101</span>应交税费 — 应交增值税（销项税额）</td><td class="g"></td><td class="g r num"></td><td class="g r num">14,771.68</td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+        <tr><td class="g">销售出库 华东贸易 · SO-2026-03-0122</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">1122</span>应收账款</td><td class="g"><span class="badge muted">客户 · 华东贸易</span></td><td class="g r num">36,800.00</td><td class="g r num"></td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+        <tr><td class="g" style="padding-left:36px">配件一批</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">6001</span>主营业务收入</td><td class="g"><span class="badge muted">部门 · 销售一部</span></td><td class="g r num"></td><td class="g r num">32,566.37</td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+        <tr><td class="g" style="padding-left:36px">销项税额 13%</td><td class="g"><span class="mono" style="margin-right:8px;color:var(--muted-foreground)">222101</span>应交税费 — 应交增值税（销项税额）</td><td class="g"></td><td class="g r num"></td><td class="g r num">4,233.63</td><td class="rm"><svg class="i xs" style="color:var(--muted-foreground)"><use href="#i-link"/></svg></td></tr>
+      </tbody>
+      <tfoot><tr class="totals"><td class="g">合计</td><td></td><td></td><td class="r num">165,200.00</td><td class="r num">165,200.00</td><td></td></tr></tfoot>
+    </table>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:12px"><span class="bal"><span class="status success plain" style="height:20px">●</span>借贷平衡</span><span class="bal">附件 2</span><button class="btn outline sm"><svg class="i sm"><use href="#i-chev-d"/></svg>来源单据 2 张</button><span style="margin-left:auto;font-size:12px;color:var(--muted-foreground)">业务单据生成的凭证只读；反审核来源单据将自动红冲对应部分</span></div>
+</div>
+</template>
+
+<!-- ============ 主数据 · 商品（左树右表） ============ -->
+<template data-screen="masterdata" data-nav="masterdata" data-crumbs="基础档案|商品" data-header="standard">
+<div class="page-meta" hidden><span class="chip">共 <b>1,204</b> 个</span></div>
+<div class="page-actions" hidden><button class="btn ghost sm"><svg class="i sm"><use href="#i-upload"/></svg>导入</button><button class="btn outline sm"><svg class="i sm"><use href="#i-download"/></svg>导出</button><button class="btn default"><svg class="i sm"><use href="#i-plus"/></svg>新增</button></div>
+<div class="split">
+  <div class="tree">
+    <div class="node on"><svg class="i"><use href="#i-folder"/></svg>全部商品<span class="c">1,204</span></div>
+    <div class="node i1"><svg class="i"><use href="#i-chev-d"/></svg>家电<span class="c">312</span></div>
+    <div class="node i2"><svg class="i"><use href="#i-chev-r"/></svg>洗衣机<span class="c">48</span></div>
+    <div class="node i2"><svg class="i"><use href="#i-chev-r"/></svg>空调<span class="c">126</span></div>
+    <div class="node i2"><svg class="i"><use href="#i-chev-r"/></svg>厨房电器<span class="c">186</span></div>
+    <div class="node i1"><svg class="i"><use href="#i-chev-r"/></svg>配件<span class="c">891</span></div>
+    <div class="node i1"><svg class="i"><use href="#i-chev-r"/></svg>日用百货<span class="c">101</span></div>
+    <div class="add"><svg class="i sm"><use href="#i-plus"/></svg>新增分类</div>
+  </div>
+  <div class="pane">
+    <div class="toolbar"><div class="tabs"><span class="tab on">全部 <span class="n">1,204</span></span><span class="tab">启用 <span class="n">1,180</span></span><span class="tab">停用 <span class="n">24</span></span></div><span class="sp"></span><div class="input soft w240"><svg class="i sm"><use href="#i-search"/></svg><span class="ph">搜索编码 / 名称 / 助记码</span></div><button class="btn outline"><svg class="i sm"><use href="#i-sliders"/></svg>筛选</button></div>
+    <div class="grid-wrap" style="border-radius:10px">
+      <table class="grid">
+        <thead><tr><th>编码</th><th>名称</th><th>规格</th><th>单位</th><th class="r">统一含税价</th><th>批次 / 效期</th><th>状态</th><th style="width:52px"></th></tr></thead>
+        <tbody>
+          <tr><td class="mono">P-1001</td><td class="clickable">滚筒洗衣机 X1 10kg</td><td>10kg · 白</td><td>台</td><td class="r num">3,210.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-1002</td><td class="clickable">进水管 加长 2m</td><td>2m · 通用</td><td>根</td><td class="r num">18.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-1105</td><td class="clickable">变频空调 1.5匹 三级能效</td><td>KFR-35GW</td><td>台</td><td class="r num">2,899.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-1240</td><td class="clickable">电饭煲 4L 智能预约</td><td>CFB40</td><td>台</td><td class="r num">329.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-2088</td><td class="clickable">洗衣机底座 赠品</td><td>通用</td><td>个</td><td class="r num">0.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-3010</td><td class="clickable">洗衣液 薰衣草 3kg</td><td>3kg × 4</td><td>箱</td><td class="r num">96.00</td><td><span class="badge muted">保质期 24 月</span></td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-3011</td><td class="clickable">洗洁精 柠檬 1.5kg</td><td>1.5kg × 6</td><td>箱</td><td class="r num">72.00</td><td><span class="badge muted">保质期 24 月</span></td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-3050</td><td class="clickable">纸抽 3层100抽 ×24</td><td>24 包</td><td>箱</td><td class="r num">45.00</td><td><span class="badge muted">保质期 36 月</span></td><td><span class="status">停用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-4102</td><td class="clickable">空调支架 通用型</td><td>1–1.5匹</td><td>套</td><td class="r num">65.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+          <tr><td class="mono">P-4188</td><td class="clickable">空调铜管 3m 配套</td><td>Φ10 / Φ16</td><td>套</td><td class="r num">180.00</td><td style="color:var(--muted-foreground)">—</td><td><span class="status success">启用</span></td><td class="op"><span class="iconbtn"><svg class="i sm"><use href="#i-more"/></svg></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager"><span>共 1,204 条</span><div class="right"><span class="iconbtn"><svg class="i sm"><use href="#i-chev-l"/></svg></span><span>1 / 121</span><span class="iconbtn"><svg class="i sm"><use href="#i-chev-r"/></svg></span></div></div>
+  </div>
+</div>
+</template>
+
+<!-- ============ L9 · 核销对话框（覆盖应收列表） ============ -->
+<template data-screen="writeoff" data-nav="writeoff" data-crumbs="资金|应收应付" data-header="standard">
+<div class="page-actions" hidden><button class="btn default"><svg class="i sm"><use href="#i-plus"/></svg>收款单</button></div>
+<div class="toolbar"><div class="tabs"><span class="tab on">应收 <span class="n">36</span></span><span class="tab">应付 <span class="n">14</span></span><span class="tab">预收 <span class="n">3</span></span><span class="tab">预付 <span class="n">1</span></span></div><span class="sp"></span><div class="input soft w240"><svg class="i sm"><use href="#i-search"/></svg><span class="ph">搜索单据号 / 客户</span></div></div>
+<div class="grid-wrap">
+<table class="grid">
+  <thead><tr><th>应收单号</th><th>客户</th><th>业务日期</th><th>到期日</th><th class="r">应收金额</th><th class="r">已核销</th><th class="r">未核销</th><th>状态</th><th style="width:120px"></th></tr></thead>
+  <tbody>
+    <tr><td class="mono">XS-2026-02-088</td><td>华东贸易</td><td class="num">2026-02-10</td><td class="num">2026-03-12</td><td class="r num">100,000.00</td><td class="r num">0.00</td><td class="r num">100,000.00</td><td><span class="status warning">已逾期</span></td><td class="op"><button class="btn outline sm">核销</button></td></tr>
+    <tr><td class="mono">XS-2026-03-0123</td><td>华东贸易</td><td class="num">2026-03-12</td><td class="num">2026-04-12</td><td class="r num">128,400.00</td><td class="r num">0.00</td><td class="r num">128,400.00</td><td><span class="status info">未到期</span></td><td class="op"><button class="btn outline sm">核销</button></td></tr>
+    <tr><td class="mono">XS-2026-03-0140</td><td>华东贸易</td><td class="num">2026-03-20</td><td class="num">2026-04-20</td><td class="r num">36,000.00</td><td class="r num">0.00</td><td class="r num">36,000.00</td><td><span class="status info">未到期</span></td><td class="op"><button class="btn outline sm">核销</button></td></tr>
+    <tr><td class="mono">XS-2026-03-0121</td><td>宁波海曙机电</td><td class="num">2026-03-12</td><td class="num">2026-04-12</td><td class="r num">46,800.00</td><td class="r num">20,000.00</td><td class="r num">26,800.00</td><td><span class="status info">部分核销</span></td><td class="op"><button class="btn outline sm">核销</button></td></tr>
+    <tr><td class="mono">XS-2026-03-0117</td><td>南京金陵商厦</td><td class="num">2026-03-10</td><td class="num">2026-04-09</td><td class="r num">56,300.00</td><td class="r num">56,300.00</td><td class="r num">0.00</td><td><span class="status success">已核销</span></td><td class="op"><span style="color:var(--muted-foreground);font-size:12px">已核销</span></td></tr>
+    <tr><td class="mono">XS-2026-02-061</td><td>上海联华超市</td><td class="num">2026-02-08</td><td class="num">2026-03-10</td><td class="r num">238,000.00</td><td class="r num">0.00</td><td class="r num">238,000.00</td><td><span class="status warning">已逾期</span></td><td class="op"><button class="btn outline sm">核销</button></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="overlay">
+  <div class="dialog">
+    <div class="hd"><div><div class="t">核销 — 收款单 SK-2026-03-0088</div><div class="s">收款 ¥150,000.00 · 2026-03-15 · 转账支票</div></div><span class="iconbtn"><svg class="i"><use href="#i-x"/></svg></span></div>
+    <div class="bd">
+      <div class="wo-sum"><span>往来单位 <b>华东贸易</b></span><span>剩余未核销应收 <b>¥264,400.00</b></span><span>信用额度余额 <b>¥187,600.00</b></span><span style="margin-left:auto"><button class="btn secondary sm"><svg class="i sm"><use href="#i-check"/></svg>按账期先后自动填充</button></span></div>
+      <table class="grid" style="border:1px solid color-mix(in oklch,var(--border) 75%,transparent);border-radius:10px;overflow:hidden">
+        <thead><tr><th style="width:40px"></th><th>应收单号</th><th>业务日期</th><th>到期日</th><th class="r">应收金额</th><th class="r" style="width:150px">本次核销</th><th class="r">剩余</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span></span></td><td class="mono">XS-2026-02-088</td><td class="num">02-10</td><td class="num"><span class="neg">03-12</span></td><td class="r num">100,000.00</td><td><div class="input focus num r" style="height:30px;justify-content:flex-end">100,000.00</div></td><td class="r num">0.00</td></tr>
+          <tr><td><span class="ck on"><span class="box"><svg class="i xs"><use href="#i-check"/></svg></span></span></td><td class="mono">XS-2026-03-0123</td><td class="num">03-12</td><td class="num">04-12</td><td class="r num">128,400.00</td><td><div class="input num r" style="height:30px;justify-content:flex-end">50,000.00</div></td><td class="r num">78,400.00</td></tr>
+          <tr><td><span class="ck"><span class="box"></span></span></td><td class="mono">XS-2026-03-0140</td><td class="num">03-20</td><td class="num">04-20</td><td class="r num">36,000.00</td><td><div class="input num r" style="height:30px;justify-content:flex-end;color:var(--muted-foreground)">0.00</div></td><td class="r num">36,000.00</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px;font-size:13px"><span class="num">本次核销合计 <b style="font-size:15px">¥150,000.00</b></span><span class="status success plain" style="height:20px">等于收款金额</span><span style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-foreground)"><span class="ck"><span class="box"></span>差额转为预收</span></span></div>
+    </div>
+    <div class="ft"><span style="font-size:12px;color:var(--muted-foreground)">核销后生成逐单凭证（收款 / 付款为低频单据，不合并）</span><div class="right"><button class="btn outline">取消</button><button class="btn default">确认核销</button></div></div>
+  </div>
+</div>
+</template>
+
+<div class="tb">
+  <select id="tb-screen"></select>
+  <button id="tb-theme">深色</button>
+  <button id="tb-bare">隐藏工具条</button>
+</div>
+
+<script>
+(function(){
+  const NAV=[
+    ['首页','home',[['工作台','dashboard'],['我的审批','approvals']]],
+    ['采购','cart',[['采购订单',null],['采购入库',null],['采购退货',null],['采购发票',null],['采购报表',null]]],
+    ['销售','tag',[['销售订单','bill-list'],['销售出库',null],['销售退货',null],['销售发票',null],['销售报表',null]]],
+    ['库存','box',[['其他出入库',null],['调拨',null],['盘点',null],['库存查询',null],['库存预警',null]]],
+    ['资金','wallet',[['应收应付','writeoff'],['收款单',null],['付款单',null],['账龄与信用',null],['往来对账单',null]]],
+    ['账务','book',[['凭证','voucher'],['凭证规则',null],['期末结账','wizard'],['账簿与报表','report']]],
+    ['基础档案','db',[['商品','masterdata'],['客户',null],['供应商',null],['仓库',null],['科目',null],['账套与参数',null]]],
+    ['系统','settings',[['成员',null],['角色与权限',null],['审批流',null],['自定义字段',null]]]
+  ];
+  const icon=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+  const screens=[...document.querySelectorAll('template[data-screen]')];
+  const sel=document.getElementById('tb-screen');
+  const names={login:'A · 登录',dashboard:'E · 工作台', 'bill-list':'B · 单据列表（销售订单）','bill-edit':'C · 单据编辑（销售订单 · 草稿）',report:'B · 科目余额表（报表）',wizard:'D · 期末结账向导',voucher:'F · 凭证（业务来源 · 已定稿）',masterdata:'主数据 · 商品（左树右表）',writeoff:'核销对话框'};
+  screens.forEach(t=>{const o=document.createElement('option');o.value=t.dataset.screen;o.textContent=names[t.dataset.screen]||t.dataset.screen;sel.appendChild(o)});
+
+  function render(id){
+    document.querySelectorAll('.screen').forEach(s=>s.remove());
+    const t=screens.find(x=>x.dataset.screen===id)||screens[0];
+    const scr=document.createElement('div');scr.className='screen active';
+    const frag=t.content.cloneNode(true);
+    if(t.dataset.shell==='none'){scr.appendChild(frag);document.body.appendChild(scr);return}
+    const active=t.dataset.nav;
+    const crumbs=(t.dataset.crumbs||'').split('|');
+    const nav=document.createElement('aside');nav.className='sidebar';
+    let h=`<div class="brand"><span class="brand-mark"></span><span>星辰小微 ERP<small>业财税一体</small></span></div>
+      <div class="tenant"><span class="avatar" style="width:20px;height:20px;font-size:11px">星</span>星辰商贸有限公司${icon('chev-d')}</div><nav class="nav">`;
+    NAV.forEach(([label,ic,items])=>{
+      const open=items.some(i=>i[1]===active);
+      h+=`<div class="nav-label">${label}${icon(open?'chev-d':'chev-r')}</div>`;
+      if(open) items.forEach(([l,to])=>{h+=`<a class="nav-item sub${to===active?' active':''}" href="#">${l}</a>`});
+    });
+    h+=`</nav><div class="nav-user"><span class="avatar">张</span><div>张三<small>会计 · 全部财务数据</small></div>${icon('chev-d')}</div>`;
+    nav.innerHTML=h;
+    const main=document.createElement('div');main.className='main';
+    const merged=t.dataset.header==='merged';
+    let bar=null;
+    if(!merged){
+      bar=document.createElement('header');bar.className='appbar';
+      bar.innerHTML=`<div class="crumbs">${crumbs.map((c,i)=>i<crumbs.length-1?`<span>${c}</span><svg class="i xs"><use href="#i-chev-r"/></svg>`:`<b>${c}</b>`).join('')}</div><span class="bar-meta"></span><div class="right"><span class="bar-actions"></span><span class="iconbtn" title="运行中任务"><span class="status info pulse plain" style="height:22px;width:36px;justify-content:center">任务</span></span><span class="iconbtn">${icon('command')}</span><span class="iconbtn">${icon('bell')}</span></div>`;
+      main.appendChild(bar);
+    }
+    const content=document.createElement('div');content.className='content';
+    const meta=frag.querySelector('.page-meta'),actions=frag.querySelector('.page-actions');
+    content.appendChild(frag);
+    main.appendChild(content);
+    const app=document.createElement('div');app.className='app'+(merged?' merged':'');app.append(nav,main);scr.appendChild(app);
+    if(!merged){meta&&meta.removeAttribute('hidden');actions&&actions.removeAttribute('hidden');bar.querySelector('.bar-meta').replaceWith(meta||document.createElement('span'));bar.querySelector('.bar-actions').replaceWith(actions||document.createElement('span'))}
+    document.body.appendChild(scr);
+  }
+  function apply(){
+    const [id,flag]=location.hash.replace(/^#/,'').split('&');
+    document.documentElement.classList.toggle('dark',flag==='dark');
+    document.body.classList.toggle('bare',new URLSearchParams(location.search).has('bare'));
+    const cur=screens.some(t=>t.dataset.screen===id)?id:'dashboard';
+    sel.value=cur;document.getElementById('tb-theme').textContent=flag==='dark'?'浅色':'深色';
+    render(cur);
+  }
+  sel.onchange=()=>{const d=document.documentElement.classList.contains('dark')?'&dark':'';location.hash=sel.value+d};
+  document.getElementById('tb-theme').onclick=()=>{const d=document.documentElement.classList.contains('dark')?'':'&dark';location.hash=sel.value+d;if(location.hash==='#'+sel.value+d)apply()};
+  document.getElementById('tb-bare').onclick=()=>{const u=new URL(location.href);u.searchParams.set('bare','1');location.href=u};
+  window.addEventListener('hashchange',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

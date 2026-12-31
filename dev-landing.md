@@ -1,14 +1,14 @@
 # 小微企业 ERP 技术落地方案（dev-landing）
 
-> 依据 plan.md V0.11（P0–P1 已确认）· 把产品计划翻译成可执行、可部署、可验证的工程计划
+> 依据 plan.md V0.15（P0–P1 已确认）· 把产品计划翻译成可执行、可部署、可验证的工程计划
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | Dev Landing V1.0 |
+| 文档版本 | Dev Landing V1.1 |
 | 编制日期 | 2026-12-31 |
-| 依据文档 | `plan.md` V0.13（决策 D1–D17、P1 细节决策 Q1–Q35） |
+| 依据文档 | `plan.md` V0.15（决策 D1–D17、P1 细节决策 Q1–Q35） |
 | 复用来源 | 无。全新工程，不复用任何既有 shell 或脚手架 |
-| 文档状态 | 已确认（2026-12-31，经 grilling 12 项决策，见 §2.7）；M0 的 S1–S9 结论回写本文对应章节 |
+| 文档状态 | 已确认（2026-12-31，经 grilling 12 项决策，见 §2.7）；V1.1 随 plan V0.14 将 `web/` 前端由 Vue 3 改为 React（用户决策），小程序仍为 uni-app，图表库定为 Recharts，深色模式进 P1（均为用户决策，plan V0.15）；M0 的 S1–S9 结论回写本文对应章节 |
 
 **范围声明**：产品语义一律以 `plan.md` 为准，本文只以 `plan §x.y` 引用，不复述、不改写。本文只回答五件事——用什么建、代码放哪、边界怎么守、按什么顺序建、怎样算完成。
 
@@ -26,7 +26,7 @@
 
 | 做 | 不做（首期） |
 |---|---|
-| 平台底座：租户、用户、成员、角色权限、数据范围、审批流、消息、附件、审计、套餐开关与用量限额、自定义字段、固定打印模板（plan §6.1、§6.7、§6.8）；登录——P1 仅账号密码，短信与微信登录只保留适配器接口与桩（plan §11） | 出纳、资产、薪酬、费控、开票、纳税（P2，plan §13）；短信验证码登录与微信登录的真实接入（P2） |
+| 平台底座：租户、用户、成员、角色权限、数据范围、审批流、消息、附件、审计、套餐开关与用量限额、自定义字段、固定打印模板（plan §6.1、§6.7、§6.8）；登录——P1 仅账号密码，短信与微信登录只保留适配器接口与桩（plan §11）；深色模式——Web 浅 / 深 / 跟随系统三态，小程序跟随系统（plan V0.15） | 出纳、资产、薪酬、费控、开票、纳税（P2，plan §13）；短信验证码登录与微信登录的真实接入（P2） |
 | 主数据（plan §6.2）；单据引擎（plan §6.3）；供应链核心——采购 / 销售 / 库存（plan §7.1 的 P1 列）；应收应付与信用（plan §7.2 的 P1 列） | 成本深化、多公司合并、客户经营、分析与看板、自定义中心、开放平台（P3） |
 | 账务：科目与辅助核算、滚动凭证与日终定稿、凭证复核、科目余额表、期末与跨年结转、结账检查、账簿、三大报表（plan §6.4、§6.6、§7.3 的 P1 列） | 生产、订货商城、零售 / POS、电商、多语言（P4） |
 | 凭证引擎（plan §6.4）；成本——移动加权、月末一次加权（plan §6.5）；经营报表与极简首页（plan Q34） | 小程序业务页面：首期只搭工程骨架，审批与报销页面 P2 起 |
@@ -45,7 +45,7 @@
 | 存储分工 | PostgreSQL 是唯一业务真相；Redis 只存会话、限流、锁、队列与可重建的缓存，不存唯一副本；对象存储存附件 / 导出 / 档案原件，数据库只存 URI 与哈希；应用不写本地磁盘 |
 | 数据访问 | 只用 MyBatis-Plus Mapper；禁止与 JPA 混用；禁止 `${}` 字符串拼接 SQL |
 | 认证 | 只用 Spring Security（plan D14、§6.7）；自研部分限于令牌版本过滤器、二级认证、数据范围拦截器 |
-| 前端 | 只用 Vue 3 + shadcn-vue 一套组件体系，以 `DESIGN.md` 为设计真相，禁止引入第二套 UI 库；小程序用 uni-app（plan D10） |
+| 前端 | 只用 React 19 + shadcn/ui 一套组件体系，以 `DESIGN.md` 为设计真相，禁止引入第二套 UI 库；小程序用 uni-app（plan D10） |
 | 调度 | 首期只用 `@Scheduled` + ShedLock（plan D17、§6.11）；升级路径固定为 Quartz JDBC 集群 → XXL-Job，只换"触发"层 |
 | 云中立 | 只依赖 PostgreSQL、Redis、S3 兼容三种标准协议（plan D15）；不使用云厂商专有 SDK 直连业务代码 |
 
@@ -73,7 +73,7 @@
 ```mermaid
 flowchart LR
   subgraph Clients["使用方"]
-    WEB["Web 浏览器<br/>Vue 3 + shadcn-vue"]
+    WEB["Web 浏览器<br/>React + shadcn/ui"]
     MP["微信小程序<br/>uni-app"]
   end
   subgraph Edge["接入层（阿里云，暂定）"]
@@ -127,24 +127,25 @@ flowchart LR
 
 | 库 | 版本锁定 | 说明 |
 |---|---|---|
-| Vue | 3.5.x | plan D12 |
+| React | 19.x | plan D12（V0.14 由 Vue 3 改为 React，用户决策） |
 | Vite | 7.x | M0 锁定具体 minor |
 | TypeScript | 5.x | `strict: true` |
-| Pinia | 3.x | 只放客户端状态：会话、当前租户、UI 偏好 |
-| Vue Router | 4.5.x | 路由按 feature 聚合（§6） |
-| TanStack Query for Vue | 5.x | 服务端状态的唯一来源；缓存键含租户 |
+| Zustand | 5.x | 只放客户端状态：会话、当前租户、UI 偏好 |
+| React Router | 7.x（library 模式） | 路由按 feature 聚合（§6）；路由 `handle` 携带壳层元数据（`headerMode`、面包屑） |
+| TanStack Query | 5.x | 服务端状态的唯一来源；缓存键含租户 |
 | TanStack Table | 8.x | 单据列表、报表、账簿的通用表格 |
-| shadcn-vue + Tailwind CSS | 最新稳定线（Tailwind 4） | 组件以源码形式进入仓库；设计令牌见 `DESIGN.md` |
-| 表单 | vee-validate 4.x + zod 3.x | 校验 schema 与后端规则对应 |
+| Recharts（经 shadcn/ui `chart` 组件） | 3.x | 仅首页与经营报表；序列颜色经 CSS 变量映射 `--chart-1`–`--chart-5`（`DESIGN.md §2.4、§5.8`）；法定报表不做图；小程序若需图表另行选型 |
+| shadcn/ui + Tailwind CSS | 最新稳定线（Tailwind 4） | Radix UI + lucide-react；组件以源码形式进入仓库；设计令牌见 `DESIGN.md` |
+| 表单 | react-hook-form 7.x + zod 3.x | 校验 schema 与后端规则对应 |
 | 契约类型 | openapi-typescript 7.x + openapi-fetch | 从 OpenAPI 生成类型，不手写 DTO（§6） |
-| 工具链 | pnpm 10、ESLint 9（flat config）、eslint-plugin-vue、typescript-eslint、Prettier 3 | 含三条自定义规则（§6） |
-| 测试 | Vitest 3.x + Vue Test Utils 2；Playwright 1.5x | §12 |
+| 工具链 | pnpm 10、ESLint 9（flat config）、eslint-plugin-react-hooks、typescript-eslint、Prettier 3 | 含三条自定义规则（§6） |
+| 测试 | Vitest 3.x + React Testing Library；Playwright 1.5x | §12 |
 
 ### 2.4 小程序（`miniapp/`）
 
 | 库 | 版本锁定 | 说明 |
 |---|---|---|
-| uni-app（Vue 3 + Vite + TS） | `@dcloudio/*` 4.x（`uni-preset-vue` CLI） | 不依赖 HBuilderX；产物上传微信平台 |
+| uni-app（Vue 3 + Vite + TS） | `@dcloudio/*` 4.x（`uni-preset-vue` CLI） | 不依赖 HBuilderX；产物上传微信平台；仓库内唯一的 Vue 代码，P1 仅两个最小页面 |
 | 契约类型 | 与 `web/` 共用同一份生成的 `schema.d.ts` | 登录态、租户切换与 `web/` 同一套 JWT 规则 |
 
 ### 2.5 基础设施（阿里云暂定，云中立）
@@ -186,7 +187,9 @@ flowchart LR
 | H2 内存库跑测试 | Testcontainers 启真实 PostgreSQL | 单引擎，RLS / JSONB / 分区行为与生产一致；避免双引擎 SQL 兼容负担 |
 | 手写 DTO + axios | OpenAPI 生成类型 + openapi-fetch | 杜绝前后端 DTO 漂移 |
 | 首期 K8s | Compose 首期，后迁 K8s（用户决策） | 最快上线；镜像与配置在两套编排间零差异 |
-| React | Vue 3 | plan D12；表格表单型应用，组件生态成熟 |
+| Vue 3 | React 19（用户决策，plan V0.14；V1.0 曾定 Vue 3） | shadcn/ui 与 TanStack Query / Table 均为 React 原生，无适配层；小程序仍为 uni-app（plan D10） |
+| ECharts | Recharts（经 shadcn/ui `chart`，用户决策） | P1 图表只有趋势 / 对比 / 排行 / 账龄四类且数据量小；与 shadcn/ui 主题同源，SVG 走 CSS 变量，深色模式无需重绘；ECharts 的大数据与复杂图型用不上，主题还需 JS 读取重算。小程序若需图表再单独引入 ECharts 系（uCharts / `lime-echart`），不与 Web 共用 |
+| antd / MUI X Tree、react-arborist、React Aria Tree | 自建 `TreePanel`（ARIA treeview，用户决策） | P1 五棵树（分类 / 客户分组 / 部门 / 科目 / 权限点）均在数百节点内，只需展开 / 单选 / 搜索 / 右键菜单与权限树的 checkbox 级联，不需要拖拽与虚拟化；antd / MUI 违反「一套组件体系」（§1.3），第三方树库的核心卖点用不上却各带一套 API；升级路径 React Aria `Tree`，对外接口不变（`DESIGN.md §8.2`） |
 | 原生 App | uni-app 小程序（plan D10） | 微信生态免安装 |
 | EasyExcel（已停更） | FastExcel | 原作者维护的继任分支，API 兼容 |
 | P1 接入短信与微信登录 | P1 仅账号密码登录；短信与微信登录只保留适配器接口与桩（plan §11，用户决策） | P1 不依赖任何外部服务即可上线；短信与微信登录随适配器在 P2 实装 |
@@ -259,14 +262,14 @@ flowchart TB
 ```
 /
 ├── README.md                  # 仓库说明：布局、开发命令、文档权威顺序（M0 创建）
-├── DESIGN.md                  # 设计令牌、组件准入、壳层布局（M0 创建）
+├── DESIGN.md                  # 设计令牌、组件准入、壳层布局、页面范式（已建立）
 ├── plan.md                    # 产品与技术计划（已有）
 ├── dev-landing.md             # 本文
 ├── backend/                   # Spring Boot 模块化单体（Maven 多模块）
 │   ├── pom.xml                # erp-parent
 │   ├── app/  platform/  masterdata/  supplychain/  arap/  accounting/
 │   └── Dockerfile
-├── web/                       # Vue 3 管理端
+├── web/                       # React 管理端
 │   └── Dockerfile  nginx.conf
 ├── miniapp/                   # uni-app 小程序（不上传镜像，产物上传微信）
 ├── deploy/
@@ -475,17 +478,17 @@ app:
 
 ## 6. 前端工程结构
 
-**引导策略**：干净初始化（Vite + Vue 3 + TS 模板），不复制任何既有 shell；shadcn-vue 以 CLI 加入、组件源码进仓库；`DESIGN.md` 为设计唯一真相，M0 可用 `/hhix-ui-design` 技能生成初稿。
+**引导策略**：干净初始化（Vite + React + TS 模板），不复制任何既有 shell；shadcn/ui 以 CLI 加入、组件源码进仓库；`DESIGN.md`（项目专属版，已建立）为设计唯一真相；M0 按其 §2 把令牌落到 `web/src/styles/` 与 `miniapp/src/styles/tokens.scss`，页面级规格按 `DESIGN.md` 产出。
 
 ```
 web/src/
-├── app/                      # 启动、路由装配、全局 Provider（QueryClient、Pinia、Toast）
-│   ├── main.ts  router.ts  providers.ts
+├── app/                      # 启动、路由装配、全局 Provider（QueryClient、Toast）与会话 Store（Zustand）
+│   ├── main.tsx  router.tsx  providers.tsx
 │   └── shell/                # AppShell：侧栏 + 顶栏 + 面包屑；页面标题由壳层持有
 ├── shared/
 │   ├── api/                  # openapi-fetch 客户端、schema.d.ts（生成物，禁改）、错误映射
-│   ├── components/           # 跨 feature 的通用组件（基于 shadcn-vue 组合）
-│   ├── composables/          # useTenant、usePermission、useOptimistic（ETag）
+│   ├── components/           # 跨 feature 的通用组件（基于 shadcn/ui 组合）
+│   ├── hooks/                # useTenant、usePermission、useOptimisticMutation（ETag）
 │   ├── lib/  config/  utils/
 ├── features/
 │   ├── auth/                 # 登录、租户切换、二次验证
@@ -494,23 +497,24 @@ web/src/
 │   │   └── <feature>/
 │   │       ├── api/          # 本 feature 的查询与变更（TanStack Query hooks）
 │   │       ├── components/
-│   │       ├── pages/        # 路由页面；不得出现 h1–h6
-│   │       ├── routes.ts     # 本 feature 的路由片段，由 app/router.ts 聚合
+│   │       ├── pages/        # 路由页面（.tsx）；JSX 中不得出现 h1–h6
+│   │       ├── routes.tsx    # 本 feature 的路由片段，由 app/router.tsx 聚合
 │   │       └── utils/  types/
 └── styles/                   # Tailwind 与设计令牌入口
 ```
 
 | 关注点 | 规则 |
 |---|---|
-| 路由与壳层 | 页面只负责内容区；标题、面包屑、返回由 `AppShell` 持有；feature 内 `routes.ts` 聚合到 `app/router.ts` |
-| 状态分工 | 服务端状态只走 TanStack Query（缓存键强制包含 `tenantId`，切换租户即清空缓存）；Pinia 只放会话、当前租户、UI 偏好 |
+| 路由与壳层 | 页面只负责内容区；标题、面包屑、返回由 `AppShell` 持有；feature 内 `routes.tsx` 聚合到 `app/router.tsx` |
+| 状态分工 | 服务端状态只走 TanStack Query（缓存键强制包含 `tenantId`，切换租户即清空缓存）；Zustand 只放会话、当前租户、UI 偏好 |
 | 契约类型 | `scripts/gen-api-types.sh`：从运行中的应用导出 OpenAPI → `openapi-typescript` 生成 `shared/api/schema.d.ts`；任何手写 DTO 与之重复即违规 |
-| 设计守护 | 根 `DESIGN.md` 定义语义色令牌、字号层级、组件准入规则、壳层布局；`web/` 与 `miniapp/` 共用同一令牌表 |
-| 自定义 ESLint 规则（CI 强制） | `no-raw-color-class`：禁止裸 `bg-[#xxxxxx]` 与调色板类名，只允许语义令牌类；`no-page-heading`：`features/**/pages` 内禁止 `h1–h6`；`no-direct-fetch`：禁止直接调用 `fetch` / `axios`，只能用 `shared/api` 客户端 |
+| 设计守护 | 根 `DESIGN.md` 定义语义色令牌、字号层级、组件准入规则、壳层布局，以及 React 工程范式（依赖方向、数据流、路由 `handle`、组件规则，见其 §7）；`web/` 与 `miniapp/` 共用同一令牌表 |
+| 自定义 ESLint 规则（CI 强制） | `no-raw-color-class`：`className` 内禁止裸 `bg-[#xxxxxx]` 与调色板类名，只允许语义令牌类；`no-page-heading`：`features/**/pages` 的 JSX 内禁止 `<h1>`–`<h6>`；`no-direct-fetch`：禁止直接调用 `fetch` / `axios`，只能用 `shared/api` 客户端 |
 | 金额展示 | API 金额为十进制字符串，前端用 `decimal.js` 格式化，不经 `Number()` |
 | 国际化 | 首期仅 zh-CN，文案集中到 `shared/config/messages.ts`，为 P4 多语言留口 |
+| 主题 | 深色模式进 P1（plan V0.15）：Web 端浅 / 深 / 跟随系统三态，`<html class="dark">` 切换，默认跟随系统，选择经 Zustand `persist` 存 localStorage；浅 / 深两套 Token 均在 M0 落地，`no-raw-color-class` 守护无硬编码亮色（`DESIGN.md §2.2、§7.6`） |
 
-`miniapp/` 与 `web/` 同构（`app / shared / features`），首期只含 `auth` 与 `dashboard` 两个 feature 的最小实现；登录为账号密码，微信登录只保留接口与桩。
+`miniapp/` 与 `web/` 同构（`app / shared / features`），首期只含 `auth` 与 `dashboard` 两个 feature 的最小实现；登录为账号密码，微信登录只保留接口与桩；开启 `darkmode: true` 跟随系统深色，Token 值与 Web 深色一致，不提供手动切换。
 
 ---
 
@@ -676,7 +680,7 @@ web/src/
 | 模块边界 | Spring Modulith `verify()` + ArchUnit | DAG 方向、`internal` 不可见、无循环；Mapper 自定义 SQL 必带 `@DataScope` / `@TenantBypass` | 必跑 |
 | 集成测试 | Spring Boot Test + Testcontainers（PostgreSQL / Valkey / MinIO） | 单据审核原子性、滚动凭证与定稿、部分红冲、结账全流程、RLS 双租户交叉、数据范围、令牌版本强制下线、ShedLock 去重 | 必跑（PR 跑核心子集，主干跑全量） |
 | 契约 | springdoc 导出 vs `docs/api/*.json`；WireMock | OpenAPI 漂移检测；适配器契约与重试 | 必跑 |
-| 前端 | Vitest + Vue Test Utils；ESLint 自定义规则 | composables、金额格式化、三条设计规则 | 必跑 |
+| 前端 | Vitest + React Testing Library；ESLint 自定义规则 | hooks、金额格式化、主题三态切换与持久化、三条设计规则 | 必跑 |
 | E2E | Playwright；环境为 GitHub Actions 内用 `docker-compose.e2e.yml` 起的完整栈（PostgreSQL / Valkey / MinIO / app / nginx），每次运行全新数据库，不依赖阿里云（用户决策，grilling Q8） | 注册 → 建账 → 采购 → 销售 → 结账 → 报表 主链路 | 每次主干构建必过；staging 只用于人工验收与压测 |
 | 压测 | k6 | 报表 P95 < 3 s @ 10 万行；单据审核吞吐 | M0 S7 与每个里程碑末 |
 | 安全 | osv-scanner、Trivy、gitleaks | 依赖漏洞、许可证清单、镜像扫描、密钥 | 必跑；高危 0 |
@@ -689,8 +693,8 @@ web/src/
 
 | 阶段 | 内容概要 | 依赖 |
 |---|---|---|
-| **M0** 工程骨架与技术验证 | 仓库布局、`scripts/`、CI、`README.md`、`DESIGN.md`、Compose、基础骨架；技术验证 S1–S9 | — |
-| **M1.1** 平台与主数据 | 租户 / 用户 / 成员 / 角色 / 数据范围 / 审批流 / 消息 / 附件 / 套餐与限额 / 自定义字段；主数据全部；期初建账与导入 | M0 |
+| **M0** 工程骨架与技术验证 | 仓库布局、`scripts/`、CI、`README.md`、`DESIGN.md` 令牌落地、Compose、基础骨架；技术验证 S1–S9 | — |
+| **M1.1** 平台与主数据 | 租户 / 用户 / 成员 / 角色 / 数据范围 / 审批流 / 消息 / 附件 / 套餐与限额 / 自定义字段；深色模式切换；主数据全部；期初建账与导入 | M0 |
 | **M1.2** 供应链与往来 | 单据引擎；采购 / 销售 / 库存核心；应收应付、核销、信用；成本基础 | M1.1 |
 | **M1.3** 会计与报表 | 凭证引擎、滚动凭证与定稿、复核 / 红冲、科目余额表、结账编排与检查、跨年结转、账簿、三大报表、经营报表、极简首页 | M1.2 |
 | **M1.4** 上线准备 | 小程序骨架（登录 / 首页）、等保二级测评、备份恢复演练、监控告警、生产 Compose | M1.3 |
@@ -702,7 +706,7 @@ web/src/
 - 按 §4 建仓；`backend/` 六个 Maven 模块骨架（含 `package-info` 与 `ModuleStructureTest`）；`web/`、`miniapp/` 初始化并接入三条自定义 ESLint 规则。
 - `scripts/lib.sh` + `check.sh`（§10）；`.github/workflows/ci.yml` 只调用 `check.sh`。
 - `README.md`：仓库布局、不可违反的约定（§1.3）、脚本命令、文档权威顺序 `plan.md > DESIGN.md > dev-landing.md > code`，并写明 `blueprint.md` 不属于本产品。
-- `DESIGN.md`：语义色令牌、字号层级、组件准入、壳层布局。
+- `DESIGN.md` 已建立（晴空透亮 / 深空净夜；OKLCH 语义令牌、状态与图表色板、字体与金额排版、shadcn/ui 准入、七类页面范式、React 工程范式）；M0 将浅 / 深两套令牌落到 `web/src/styles/` 与 `miniapp/src/styles/tokens.scss`。
 - `deploy/compose/docker-compose.dev.yml` + `.env.example`；Flyway 第一批迁移（租户、用户、`shedlock`、`event_publication`、RLS 基础策略函数）。
 - 基础骨架：登录、`TenantContext`、拦截器链、统一信封、OpenAPI 分组、健康检查。
 
@@ -773,7 +777,7 @@ S1–S9 的通过 / 不通过结论一律回写到本文对应章节（§1.4 基
 | L1 | **许可证：Redis** ≥ 7.4 为 RSAL / SSPL，Redis 8 为 AGPL | 自建 Redis 的许可风险 | 生产用云托管 Redis 兼容服务；自建 / 测试用 Valkey（BSD-3） |
 | L2 | **许可证：MinIO** 为 AGPL-3.0 | 若进入生产分发可能触发 AGPL 义务 | 仅限开发 / 测试；生产用阿里云 OSS（S3 兼容 API）；不修改、不分发 MinIO |
 | L3 | **许可证：XXL-Job** 为 GPL-3.0 | 若未来引入需法务确认 | 首期不引入；plan §6.11 升级路径已标注 GPL 与安全基线 |
-| L4 | 其余依赖 | — | Spring 全家桶、MyBatis-Plus、Modulith、ShedLock、Redisson、MapStruct、FastExcel、Flyway、Testcontainers、Vue、Vite、uni-app 均为 Apache 2.0 / MIT；PostgreSQL 为 PostgreSQL License；Valkey 为 BSD-3。osv-scanner 每次构建生成许可证清单并拦截禁入许可证（AGPL、SSPL、BUSL、GPL 应用于会链接进产品的库） |
+| L4 | 其余依赖 | — | Spring 全家桶、MyBatis-Plus、Modulith、ShedLock、Redisson、MapStruct、FastExcel、Flyway、Testcontainers、React、Recharts、Vite、uni-app 均为 Apache 2.0 / MIT；PostgreSQL 为 PostgreSQL License；Valkey 为 BSD-3。osv-scanner 每次构建生成许可证清单并拦截禁入许可证（AGPL、SSPL、BUSL、GPL 应用于会链接进产品的库） |
 | L5 | uni-app / 微信平台条款 | 小程序上架与数据合规 | 只用开源 CLI；遵守微信小程序备案、隐私协议与数据存储要求 |
 
 ---
