@@ -4,7 +4,7 @@
 > **适用范围**：`web/`（React 管理端）与 `miniapp/`（uni-app 小程序）的全部页面、模式组件、shadcn/ui 控件
 > **权威地位**：本文件是前端视觉、交互与工程范式的唯一事实源（Single Source of Truth）。产品语义以 `plan.md` 为准；文档权威顺序 `plan.md > DESIGN.md > dev-landing.md > code`。仓库根目录的 `blueprint.md` 属于另一产品，不在本产品权威链内。
 > **协作约束**：人类开发者与 AI 编程助手在**新增页面、修改样式、通过 `shadcn` CLI 引入新控件、引入新的状态或数据流写法**前，必须先遵循本规范。页面级设计规格依据本文产出，放在 `docs/ui-ux/<feature>.md`；本文只定系统级规则。
-> **版本**：V2.3（2026-12-31，React 版；深色模式纳入 P1；经 dev-landing 二轮 grilling 对齐术语、状态码与 workspace 结构；经 m0-plan grilling 调整 Logo 确定时点、`no-raw-color-class` 级别，并统一「三大报表」为规范名）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
+> **版本**：V2.4（2026-12-31，React 版；深色模式纳入 P1；经 dev-landing 二轮 grilling 对齐术语、状态码与 workspace 结构；经 m0-plan grilling 调整 Logo 确定时点、`no-raw-color-class` 级别，并统一「三大报表」「工作台」为规范名；V2.4 记入品牌名「马克」与英文名 MarkStar）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
 
 ---
 
@@ -243,7 +243,7 @@ web/src/styles/tokens.css（或入口样式表）
 - **导航选中态**：无硬描边，浅色模式为**浮起白底圆角胶囊**（`data-active:bg-background data-active:text-primary data-active:shadow-xs data-active:font-medium`），深色模式为柔提亮蓝灰底。分组按业务模块（工作台 / 采购 / 销售 / 库存 / 资金 / 账务 / 基础档案 / 系统），当前模块默认展开，其余折叠。
 - **分组标签**：`text-[11px] font-medium tracking-wide text-muted-foreground/80`。
 - **菜单可见性**：受套餐开关（`plan §6.1`）与权限点（`plan §6.7`）双重控制，未开通 / 无权限的菜单项**不渲染**。
-- **品牌标识**：品牌名与文字标识在 M0 确定，图形 Logo 在 M1.4 上线前确定（m0-plan grilling）；通过 `shared/components/common/BrandMark.tsx` 渲染，消费 `--brand-mark-start` 至 `--brand-mark-end` 语义 Token 渐变（浅色为清透钴蓝→靛紫，深色自动转为偏冷白微光）；站点图标同步内置 `@media (prefers-color-scheme: dark)` 适配。
+- **品牌标识**：品牌名「**马克**」，英文名 **MarkStar**（见 plan 文档头「产品名称」）；文字标识在 M0 落地，图形 Logo 在 M1.4 上线前确定（m0-plan grilling）；通过 `shared/components/common/BrandMark.tsx` 渲染，消费 `--brand-mark-start` 至 `--brand-mark-end` 语义 Token 渐变（浅色为清透钴蓝→靛紫，深色自动转为偏冷白微光）；站点图标同步内置 `@media (prefers-color-scheme: dark)` 适配。
 
 ### 5.2 按钮（`Button`）
 - `default`（主操作）：`bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(37_99_235/25%)] hover:bg-primary/92` —— 顶部 1px 极细高光带来"清透立体感"。

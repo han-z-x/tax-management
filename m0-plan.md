@@ -4,10 +4,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | M0 Plan V0.2 |
+| 文档版本 | M0 Plan V0.3 |
 | 编制日期 | 2026-12-31 |
-| 依据文档 | `dev-landing.md` V1.4（§1.3、§1.4、§2、§4–§13、§15）；`DESIGN.md` V2.3（§2.5、§5.1、§6 范式 A、§7、§8） |
-| 文档状态 | 已确认（2026-12-31，经 grilling 确认 28 项决策，记录见 §8）。V0.1 草案中标「拟」的全部细节已定；本文作为 M0 的执行清单，任务编号（E*、S*、R*）用于 PR 标题 |
+| 依据文档 | `dev-landing.md` V1.5（§1.3、§1.4、§2、§4–§13、§15）；`DESIGN.md` V2.4（§2.5、§5.1、§6 范式 A、§7、§8） |
+| 文档状态 | 已确认（2026-12-31，经 grilling 确认 28 项决策，记录见 §8；品牌名「马克」与英文名 MarkStar 于同日由用户确定，记为 D-M0-29）。V0.1 草案中标「拟」的全部细节已定；本文作为 M0 的执行清单，任务编号（E*、S*、R*）用于 PR 标题 |
 | 权威顺序 | `plan.md > DESIGN.md > dev-landing.md > 本文 > 代码`。本文与 dev-landing 冲突时以 dev-landing 为准，并修正本文 |
 
 **范围声明**：本文不估算工期（dev-landing §1.2），只回答五件事——M0 交付什么、按什么顺序建、每步怎样算完成、S1–S10 怎样验证、结论回写到哪里。产品语义一律经 dev-landing 回溯 `plan.md`，本文不复述。
@@ -55,7 +55,7 @@
 - [ ] `README.md` 含仓库布局、§1.3 不可违反的约定、脚本命令、文档权威顺序、唯一支持的本地环境，并写明 `blueprint.md` 不属于本产品
 - [ ] GitHub `main` 分支保护已开启（必需 PR + CI 全绿）；gitleaks 在 pre-commit 与 CI 双跑
 - [ ] CI 不持有任何主机凭据；`scripts/deploy.sh` 的两条关键路径（迁移失败时在跑实例不受影响、健康检查失败回滚到上一 tag）已在 e2e 栈演练——含滚动替换 web ×2 的完整演练属 M1.1
-- [ ] 品牌名与文字标识已定（供 `BrandMark` 与站点图标使用）
+- [ ] 文字标识已落地（品牌名已定为「马克」），供 `BrandMark` 与站点图标使用
 - [ ] M0 退出时打 tag `v0.0.0`
 
 ### 1.3 明确不做（范围守卫）
@@ -156,10 +156,10 @@ PR 标题带任务编号（如 `E2.4 租户上下文`）；提交信息保持 de
 | 编号 | 任务 | 产出 | 要点 | 验收 |
 |---|---|---|---|---|
 | E0.1 | 仓库根文件 | `.gitignore`、`.gitattributes`、`.editorconfig`、`.nvmrc`（24）、`pnpm-workspace.yaml`（`web`、`miniapp`、`packages/*`）、`.npmrc`（`shamefully-hoist=true`） | `.gitattributes` 对 `*.sh`、`mvnw`、`*.yml` 强制 LF，对 `*.cmd`、`*.bat` 用 CRLF；唯一支持的本地环境是 Windows + Git Bash + Docker Desktop（WSL2 后端），macOS / Linux 不承诺但脚本保持 bash（dev-landing §10） | `git status` 无换行符警告；`core.autocrlf` 任意取值下 `check.sh` 可执行 |
-| E0.2 | `README.md` | 仓库约定唯一入口 | 内容按 dev-landing §13：布局、§1.3 不可违反的约定、脚本命令、文档权威顺序、唯一支持的本地环境、`blueprint.md` 不属于本产品；不引入 `AGENTS.md`、`docs/agents/` | 新成员只读 README 能完成本地启动 |
+| E0.2 | `README.md` | 仓库约定唯一入口 | 内容按 dev-landing §13：布局、§1.3 不可违反的约定、脚本命令、文档权威顺序、唯一支持的本地环境、`blueprint.md` 不属于本产品；写明仓库名 `tax-management` 保持不变、与产品名「马克 / MarkStar」的对应关系（用户决策）；不引入 `AGENTS.md`、`docs/agents/` | 新成员只读 README 能完成本地启动 |
 | E0.3 | 密钥扫描钩子 | `.gitleaks.toml`、`.githooks/pre-commit`、`scripts/install-hooks.sh` | 钩子经 `git config core.hooksPath .githooks` 启用，不入仓库的 `.git/` | 提交含假密钥的文件被拒绝 |
 | E0.4 | GitHub 仓库配置 | 分支保护、`renovate.json`、`.github/pull_request_template.md`、CI secrets（仅 ACR） | 分支保护：必需 PR + CI 全绿，审批数 0，团队 ≥ 2 人时设 ≥ 1（dev-landing §15）；Renovate 每周自动 PR（§2.6）；PR 模板含 DESIGN §8.5 六项自检 | 直接 push `main` 被拒；Renovate PR 的 CI 跑 `check.sh` |
-| E0.5 | 品牌名与文字标识 | 品牌名、`BrandMark` 文字标识、站点图标初版 | M0 内只定品牌名 + 文字标识，图形 Logo 在 M1.4 上线前确定（DESIGN §5.1）；消费 `--brand-mark-start/end`；图标含深色适配 | 浅 / 深两色下均可辨认 |
+| E0.5 | 文字标识与站点图标 | `BrandMark` 文字标识「马克」（英文 MarkStar）、站点图标初版 | 品牌名已定为「马克」、英文名 MarkStar（plan 文档头「产品名称」）；M0 只做文字标识，图形 Logo 在 M1.4 上线前确定（DESIGN §5.1）；消费 `--brand-mark-start/end`；图标含深色适配 | 浅 / 深两色下均可辨认 |
 
 ### E1 本地基础设施与首批迁移
 
@@ -408,6 +408,8 @@ V0.1 草案中所有标「拟」的细节均已确认。下表是决策记录：
 | D-M0-9 | M0 退出 tag | `v0.0.0` | Q17 | dev-landing §2.7、§15 |
 | D-M0-10 | 首批 shadcn/ui 组件 | 十项基座 + 七项壳层 / 登录组件；工作台占位页放一张懒加载趋势图 | Q18 | 本文 E4.3、E4.6 |
 | D-M0-11 | 品牌名与 Logo | M0 内定品牌名 + 文字标识；图形 Logo 在 M1.4 上线前定 | Q19 | dev-landing §2.7、§13；DESIGN §5.1 |
+| D-M0-29 | 品牌名与英文名 | **马克** / **MarkStar**；图形 Logo 待定（在 M1.4 上线前） | 用户于 grilling 结束后直接给出 | plan 文档头「产品名称」；DESIGN §5.1；GLOSSARY 引言；本文 E0.5、§1.2 |
+| D-M0-30 | GitHub 仓库名 | 保持 `tax-management`，不随产品名改名 | 用户决策（2026-12-31） | 本文 E0.2：README 写明仓库名与产品名的对应关系 |
 | D-M0-12 | dev-landing §4 目录树补项 | 登记 `m0-plan.md` 与五个新增文件 | Q1 | dev-landing §4 |
 | D-M0-13 | 本地支持环境 | 唯一支持 Windows + Git Bash + Docker Desktop（WSL2 后端） | Q2 | dev-landing §10；本文 E0.1、E0.2 |
 | D-M0-14 | 退出清单 | §1.2 的十项作为完成定义 | Q3 | 本文 §1.2 |
