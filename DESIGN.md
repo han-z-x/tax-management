@@ -4,7 +4,7 @@
 > **适用范围**：`web/`（React 管理端）与 `miniapp/`（uni-app 小程序）的全部页面、模式组件、shadcn/ui 控件
 > **权威地位**：本文件是前端视觉、交互与工程范式的唯一事实源（Single Source of Truth）。产品语义以 `plan.md` 为准；文档权威顺序 `plan.md > DESIGN.md > dev-landing.md > code`。仓库根目录的 `blueprint.md` 属于另一产品，不在本产品权威链内。
 > **协作约束**：人类开发者与 AI 编程助手在**新增页面、修改样式、通过 `shadcn` CLI 引入新控件、引入新的状态或数据流写法**前，必须先遵循本规范。页面级设计规格依据本文产出，放在 `docs/ui-ux/<feature>.md`；本文只定系统级规则。
-> **版本**：V2.1（2026-12-31，React 版；深色模式纳入 P1）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
+> **版本**：V2.2（2026-12-31，React 版；深色模式纳入 P1；经 dev-landing 二轮 grilling 对齐术语、状态码与 workspace 结构）。V1 为 Vue 3 版及其 React 补丁版，已被本版取代。
 
 ---
 
@@ -173,7 +173,7 @@ web/src/styles/tokens.css（或入口样式表）
 | 负数 | 红字加括号：`(1,234.50)`，颜色 `text-destructive`；禁止负号与括号混用 |
 | 合计行 | 固定在表体底部 `TableFooter`（`bg-muted/35 border-t border-border/60`），项目列显示"合计"，数值列加粗 |
 | 借贷列 | 借方、贷方两列等宽、零值显示为空而非 `0.00`；方向列用"借 / 贷 / 平"文字，不只靠颜色 |
-| 时间 | 日期 `2026-03-31`、时刻 `2026-03-31 14:05`、期间 `2026-03` / `2026-Q1` / `2026`；**固定 `Asia/Shanghai`**，不随浏览器时区变化（plan Q10）；一律经 `shared/lib/datetime.ts` 输出 |
+| 时间 | 日期 `2026-03-31`、时刻 `2026-03-31 14:05`、期间 `2026-03` / `2026-Q1` / `2026`；**固定 `Asia/Shanghai`**，不随浏览器时区变化（plan Q10）；一律经 `@erp/shared` 的 `datetime.ts`（dayjs + timezone 插件）输出 |
 | 下钻 | 可下钻数字见 §5.7 `DrillDownLink`；下钻能力是报表的硬要求，不是装饰 |
 
 ---
@@ -190,7 +190,7 @@ web/src/styles/tokens.css（或入口样式表）
 | 标准交互控件 | `rounded-lg` | `10px` | `Button`、`Input`、`SelectTrigger`、`SidebarMenuButton` |
 | 容器 / 卡片 / 表格框 | `rounded-xl` | `12px` | `Card`、`DataTableFrame`、`BillLineGrid` 外框、`Dialog`、`Popover` |
 | 模态弹窗 | `rounded-2xl` | `16px` | `DialogContent`、`AlertDialogContent` |
-| 胶囊控件 | `rounded-full` | `9999px` | `Badge`、账套切换器、圆形图标按钮 |
+| 胶囊控件 | `rounded-full` | `9999px` | `Badge`、租户切换器、圆形图标按钮 |
 
 ### 4.2 阴影与通透材质（4 级微层级）
 
@@ -233,7 +233,7 @@ web/src/styles/tokens.css（或入口样式表）
 
 ### 5.1 应用壳层（`AppShell` = `AppSidebar` + `AppHeader` + `SidebarInset`）
 - **壳层结构**：`AppSidebar` 使用 `Sidebar variant="sidebar" collapsible="icon"`，侧栏宽度 `13rem`（`208px`，折叠态 `3rem` / `48px`）；侧栏底色 `--sidebar`，仅以极淡冷色细线（`border-sidebar-border/55`）过渡到右侧 100% 铺满视口的纯白 `SidebarInset`（无四周留白与外圆角）。折叠触发器内置于 `SidebarHeader`，辅以 `<SidebarRail />` 与 `⌘B` 快捷键；移动端（`< md`）提供 `md:hidden` 抽屉触发器。
-- **侧栏头部**：品牌标识 + **账套切换器**（`DropdownMenu`，显示当前租户 / 账套；切换即换发令牌，`plan §6.7`）。
+- **侧栏头部**：品牌标识 + **租户切换器**（`DropdownMenu`，显示当前租户名称，界面文案「切换企业」；切换即换发令牌并清空查询缓存，`plan §6.7`。P1 一租户一账套，不单独提供账套切换）。
 - **侧栏底部**：用户菜单（账号、切换租户、登出）。
 - **菜单与路由同源**：侧栏菜单由路由表（含 `handle` 元数据，§7.5）加权限与套餐开关过滤生成，不单独维护菜单配置。
 - **场景自适应三态顶栏（路由 `handle.headerMode`）**：
@@ -296,7 +296,7 @@ interface StatusBadgeProps {
 ### 5.6 卡片、弹窗与抽屉（`Card` / `Dialog` / `AlertDialog` / `Sheet`）
 - `Card`：`border border-border/75 bg-card shadow-surface`；`CardFooter` 用 `bg-muted/35 border-t border-border/60`；卡片内禁止再嵌套多层带边框小卡片（改用 `bg-muted/45 rounded-lg p-3` 的无框柔底分区）。
 - `DialogContent` / `AlertDialogContent`：`rounded-2xl border border-border/70 bg-card shadow-modal`，Footer 统一柔和底色与右对齐按钮节奏。
-- **二次验证 `SafeAuthDialog`**：反审核、作废、反结账等敏感操作（`plan §6.7`）前弹出，输入密码（5 分钟内免重复）；不输入则不执行，不提供"跳过"。
+- **二级认证 `SafeAuthDialog`**（弹窗标题「身份验证」）：反审核、作废、反结账等敏感操作（`plan §6.7`）前弹出，输入密码（5 分钟内免重复）；不输入则不执行，不提供"跳过"。
 - `Sheet` 仅用于列表页的快速预览（如单据摘要），编辑一律进全页。
 
 ### 5.7 下钻链接（`DrillDownLink`）
@@ -360,13 +360,16 @@ app/（只做装配：router / providers / shell）
   │  只允许引用 shared 与各 feature 的 routes.tsx
   ▼
 features/<x>  ──▶  shared  ──▶  shared/components/ui（shadcn/ui）──▶  第三方库
+                     │
+                     └──▶  @erp/shared（workspace 包：OpenAPI 类型、格式化、文案、校验 schema；纯 TS，不得含 React / Vue）
 ```
 
 | 规则 | 说明 |
 | :--- | :--- |
 | 只能向右依赖 | `features/*` 可引用 `shared`；`shared` 不得引用任何 `features/*`；`app/*` 只引用 `shared` 与 `features/*/routes.tsx` |
-| feature 之间不互相引用 | 跨 feature 只能通过路由跳转与后端数据；确需共享的逻辑下沉到 `shared`。由 ESLint 内置 `no-restricted-imports` 守护（不新增自定义规则） |
-| 生成物禁改 | `shared/api/schema.d.ts` 由 `scripts/gen-api-types.sh` 生成；任何手写 DTO 与之重复即违规 |
+| `@erp/shared` 是叶子 | 任何层都可引用它；它不得引用 `web/`、`miniapp/` 或任何框架包（React、Vue），否则两端无法共用。由 `no-restricted-imports` 守护 |
+| feature 之间不互相引用 | 跨 feature 只能通过路由跳转与后端数据；确需共享的逻辑下沉到 `shared` 或 `@erp/shared`。由 ESLint 内置 `no-restricted-imports` 守护（不新增自定义规则） |
+| 生成物禁改 | `packages/shared/src/api/schema.d.ts` 由 `scripts/gen-api-types.sh` 生成，Web 与小程序共用这一份；任何手写 DTO 与之重复即违规 |
 | 路径别名 | 只用 `@/`（`@/shared/...`、`@/features/...`）；相对路径不得上跳超过一级 |
 | 不用 barrel | 不写 `index.ts` 聚合导出（保证 Fast Refresh 与 tree-shaking），直接 import 目标文件 |
 
@@ -379,9 +382,8 @@ features/<x>  ──▶  shared  ──▶  shared/components/ui（shadcn/ui）�
 | Hook | `useXxx.ts` | `usePermission.ts` |
 | Zustand store | `useXxxStore.ts` | `useSessionStore.ts` |
 | 查询 / 变更 | feature 的 `api/queries.ts`、`api/mutations.ts` | `useSalesOrders`、`useAuditSalesOrder` |
-| zod schema | feature 的 `types/schema.ts` | `salesOrderSchema` |
-| 工具 / 格式化 | `camelCase.ts`，放 `shared/lib/` | `format.ts`、`datetime.ts` |
-| 文案键 | `shared/config/messages.ts`，键名 `模块.页面.动作` | `sales.order.audit` |
+| zod schema | 两端共用的放 `@erp/shared` 的 `validation/`；仅 Web 用的放 feature 的 `types/schema.ts`；一律手写并以 `satisfies z.ZodType<…>` 对齐 OpenAPI 请求类型 | `salesOrderSchema` |
+| 工具 / 格式化 | `camelCase.ts`，格式化、时间、文案放 `@erp/shared`（`lib/`、`config/`）；仅 Web 用的放 `shared/lib/` | `format.ts`、`datetime.ts`、`messages.ts` |
 
 ### 7.2 组件编写规则
 
@@ -418,11 +420,11 @@ export function useSalesOrders(params: SalesOrderListParams) {
 ```
 
 - `staleTime` 默认 0（财务数据要求新鲜）；客户、商品、科目等主数据可设 5 分钟。
-- **变更**——`api/mutations.ts` 导出 `useXxx` Hook；成功后 `invalidateQueries` 失效相关键。乐观更新**只用于状态翻转**（审核、复核、作废）且必须带 ETag（`useOptimisticMutation`）；`412` 冲突时回滚并提示「单据已被他人修改」。
+- **变更**——`api/mutations.ts` 导出 `useXxx` Hook；成功后 `invalidateQueries` 失效相关键。乐观更新**只用于状态翻转**（审核、复核、作废）且必须带 ETag（`useOptimisticMutation`）；`409` 冲突时回滚并提示「单据已被他人修改」。
 - **租户 / 账套切换**——`queryClient.clear()` 后重取并回到首页；缓存键含 `tenantId` 是第二道保险。
 - **Zustand**——`useSessionStore`（用户、权限点、套餐开关、当前租户 / 账套、`safeAuthAt`）与 `useUiStore`（主题、侧栏折叠、密度）；按域切片，selector 取值，禁止整 store 订阅。
 - **URL 状态**——列表页用 `useSearchParams`，经 zod schema 解析（非法值回落默认）；筛选改变用 `replace`（不堆历史），下钻与跳转用 `navigate`（可返回）。
-- **API 客户端**——`shared/api/client.ts` 由 `openapi-fetch` 创建，统一附加 `Authorization` 与 `If-Match`（ETag）、解包信封；`401` 自动刷新令牌后重试一次，仍失败回 `/login?returnTo=`；`403` → 无权限；`412` → 版本冲突；`422` → 字段错误映射回表单。组件不得直接调用 `fetch`（规则 `no-direct-fetch`）。
+- **API 客户端**——`shared/api/client.ts` 由 `openapi-fetch` 创建，统一附加 `Authorization` 与 `If-Match`（ETag）、解包信封；`401` 自动刷新令牌后重试一次（Web 经 httpOnly cookie 刷新，多标签页用 Web Locks 串行化），仍失败回 `/login?returnTo=`；`403` → 无权限；`409` → 版本冲突；`422` → 字段错误映射回表单。组件不得直接调用 `fetch`（规则 `no-direct-fetch`）。
 
 ### 7.4 表单与明细网格
 
@@ -469,8 +471,8 @@ export const salesRoutes: RouteObject[] = [{
 ### 7.6 主题、国际化与格式化
 
 - **主题**：P1 交付浅色 / 深色 / 跟随系统三态。切换即增删 `<html class="dark">`；默认跟随 `prefers-color-scheme`，用户选择（`light` / `dark` / `system`）存 `useUiStore` 并经 `persist` 落 localStorage（服务端漫游偏好留 P3 自定义中心）；切换入口放在侧栏底部用户菜单；图表走 CSS 变量，切换主题无需重绘。小程序开启 `darkmode: true`，仅跟随系统。
-- **国际化**：P1 仅 zh-CN；所有可见文案经 `t('sales.order.audit')` 读 `shared/config/messages.ts`，组件内不写中文字面量（PR 自检项）。
-- **格式化**：`shared/lib/format.ts` 提供 `formatMoney` / `formatQty` / `formatPercent` / `formatPeriod`；`shared/lib/datetime.ts` 固定 `Asia/Shanghai`；金额一律 `decimal.js`。
+- **国际化**：P1 仅 zh-CN；所有可见文案经 `t('sales.order.audit')` 读 `@erp/shared` 的 `messages.ts`（键名 `模块.页面.动作`），组件内不写中文字面量（PR 自检项）。
+- **格式化**：`@erp/shared` 提供 `formatMoney` / `formatQty` / `formatPercent` / `formatPeriod`（`format.ts`）与 `datetime.ts`（dayjs + `utc` / `timezone` 插件，固定 `Asia/Shanghai`）；金额一律 `decimal.js`。
 - **可访问性基线**：键盘可达（Radix 自带）；图标按钮必须有 `aria-label`；颜色不是唯一信息载体；焦点环始终可见（`focus-visible:ring-3 ring-ring/25`）。
 
 ---
@@ -480,6 +482,7 @@ export const salesRoutes: RouteObject[] = [{
 `web/` 采用 `shadcn/ui`（Radix UI + Tailwind v4 + `lucide-react`）。为保证 `pnpm dlx shadcn@latest add <name>` 新增控件时不破坏"晴空透亮"风格，并守住 §7 的工程范式，执行以下防线：
 
 ### 8.1 `shadcn add` 准入检查清单（新增控件必做）
+`components.json` 别名固定为本项目目录（`@/shared/components/ui`、`@/shared/lib/utils`，样式入口 `src/styles/index.css`），不沿用 shadcn 默认的 `components/`、`lib/utils`、`index.css`；`add` 生成的 import 才能直接落在正确位置。
 1. **描边去暗黑**：将新生成组件中的 `ring-foreground/10` 统一替换为 `border border-border/75`（容器）或 `ring-1 ring-border/70`（浮层）。
 2. **阴影用体系**：将 `shadow-md` / `shadow-lg` 对齐为体系阴影 `shadow-surface` / `shadow-float` / `shadow-modal`。
 3. **浮层加通透**：菜单 / 弹层类组件确保带有 `bg-popover/85 backdrop-blur-xl backdrop-saturate-150`。
@@ -502,10 +505,10 @@ export const salesRoutes: RouteObject[] = [{
 模式组件**只组合** `components/ui` 与语义 Token，不得定义新色值，不得引用任何 `features/*`。
 
 ### 8.3 ESLint 静态门禁
-在 `web/eslint-rules/` 维护三条自定义规则，由 `./scripts/check.sh` 执行：
+在 `packages/eslint-plugin-erp` 维护三条自定义规则（Web 的 TSX 与小程序的 `.vue` 双端实现，同一规则名与报错文案），由 `./scripts/check.sh` 执行；小程序没有 Tailwind，「禁止裸色值」改由 stylelint 内置 `color-no-hex`（允许变量）承担，不再为此造 ESLint 规则：
 - `no-page-heading`（`error`）：禁止 `features/**/pages` 的 JSX 中出现 `<h1>`–`<h6>`。
 - `no-raw-color-class`（初期 `warn`，全量迁移后升 `error`）：禁止在 `features/**` 与 `shared/components/patterns/**` 的 `className`（含 `cn()` 入参）中直接书写 `gray-*`、`zinc-*`、`violet-*`、`purple-*`、`teal-*` 等调色板类名或任意 Hex 颜色（`#[0-9a-fA-F]{3,8}`），强制使用语义 Token 或 `StatusBadge`；深色模式映射表（§2.3）中的 `emerald-*` / `blue-*` / `amber-*` / `rose-*` / `slate-*` 仅允许出现在 `shared/components/ui/badge.tsx` 的变体定义内，为白名单文件。
-- `no-direct-fetch`（`error`）：禁止直接调用 `fetch` / `axios` / `XMLHttpRequest`，只能经 `shared/api` 客户端。
+- `no-direct-fetch`（`error`）：禁止直接调用 `fetch` / `axios` / `XMLHttpRequest`（小程序侧为 `uni.request` / `uni.uploadFile`），只能经 `shared/api` 客户端。
 
 同时启用 `eslint-plugin-react-hooks` 与内置 `no-restricted-imports`（守护 §7.1 的依赖方向）。
 
@@ -514,8 +517,8 @@ export const salesRoutes: RouteObject[] = [{
 | 层 | 工具 | 必测范围 |
 | :--- | :--- | :--- |
 | 单元 / 组件 | Vitest 3 + React Testing Library | `shared/hooks`、`shared/components/patterns`、`format` / `datetime`、zod schema、主题三态切换与持久化；断言行为，不用快照代替 |
-| 静态 | ESLint 9（§8.3）+ `tsc --noEmit` | 全部经 `./scripts/check.sh` |
-| E2E | Playwright 1.5x（CI 内 Compose 栈） | 登录与令牌刷新、租户切换、单据新建→审核→生成凭证、结账向导，四条主链路 |
+| 静态 | ESLint 9（§8.3）+ `tsc --noEmit` + `size-limit` 体积预算（入口 ≤ 200 KB gzip、单路由 ≤ 100 KB、总计 ≤ 600 KB；Recharts 单独 vendor chunk ≤ 150 KB） | 全部经 `./scripts/check.sh` |
+| E2E | Playwright 1.5x（CI 内 Compose 栈） | 登录与 cookie 刷新、租户切换、单据新建→审核→生成凭证、结账向导，四条专项链路 + 深色切换冒烟；逐页视觉检查走 PR 自检清单，P1 不做截图比对 |
 
 ### 8.5 文档与 PR 协作钩子
 - 仓库约定入口 `README.md` 的「文档权威顺序」引用本文件（`plan.md > DESIGN.md > dev-landing.md > code`）。
